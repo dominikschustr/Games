@@ -98,29 +98,15 @@ export const WORLD_EVENTS = {
   tourists:{ name: 'Touristenschwemme',  icon: '📸', text: 'Die Schlangen an Eiffelturm und Louvre explodieren.' },
 };
 
-// Brettform: gleichmäßig verteilte Felder auf einer Superellipse.
-export const STAGE = { w: 1200, h: 860, tw: 88, th: 72 };
+// Brettform: 9 x 9 Felder am Rand eines Rechtecks. lx/ly ist der Platz der Figuren innen daneben.
+export const STAGE = { w: 1200, h: 860, tw: 127, th: 89 };
 export function layout() {
-  const { w, h, tw, th } = STAGE;
-  const a = w / 2 - tw / 2 - 8, b = h / 2 - th / 2 - 8, n = 2.9;
-  const at = (t) => {
-    const c = Math.cos(t), s = Math.sin(t);
-    return [a * Math.sign(c) * Math.abs(c) ** (2 / n), b * Math.sign(s) * Math.abs(s) ** (2 / n)];
-  };
-  const N = 8000, pts = [], acc = [0];
-  for (let i = 0; i <= N; i++) pts.push(at((i / N) * Math.PI * 2 - Math.PI / 2));
-  for (let i = 1; i <= N; i++) {
-    acc.push(acc[i - 1] + Math.max(Math.abs(pts[i][0] - pts[i - 1][0]) / tw, Math.abs(pts[i][1] - pts[i - 1][1]) / th));
-  }
-  const out = [];
-  let j = 0;
-  for (let k = 0; k < TILES.length; k++) {
-    const target = (acc[N] * k) / TILES.length;
-    while (acc[j] < target) j++;
-    const [x, y] = pts[j];
-    let nx = Math.sign(x) * (Math.abs(x) / a) ** (n - 1) / a, ny = Math.sign(y) * (Math.abs(y) / b) ** (n - 1) / b;
-    const l = Math.hypot(nx, ny); nx /= l; ny /= l;
-    out.push({ x: x + w / 2, y: y + h / 2, nx, ny });
-  }
-  return out;
+  const { w, h } = STAGE, n = 8;
+  return TILES.map((_, i) => {
+    const side = Math.floor(i / n), k = i % n;
+    const [c, r] = [[k, 0], [n, k], [n - k, n], [0, n - k]][side];
+    const x = (c + 0.5) * w / 9, y = (r + 0.5) * h / 9;
+    const nx = c === 0 ? -1 : c === n ? 1 : 0, ny = r === 0 ? -1 : r === n ? 1 : 0;
+    return { x, y, nx, ny, lx: x - nx * 92, ly: y - ny * 72 };
+  });
 }

@@ -7,7 +7,7 @@ import { TILES, JAM, groupTiles, layout, STAGE } from '../shared/board.js';
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const mk = (n = 2, settings = {}, seed = 1) => {
   const clock = { t: 0 };
-  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'frosch' })), settings, { random: rng(seed), now: () => clock.t });
+  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'frosch' })), { classic: false, ...settings }, { random: rng(seed), now: () => clock.t });
   g.clock = clock;
   return g;
 };
@@ -166,10 +166,38 @@ test('Gegenstände der Mitspieler bleiben geheim', () => {
   assert.equal(v.players[1].itemCount, 1);
 });
 
+test('Klassisch: ganzes Viertel nötig, gleichmäßig bauen und abreißen', () => {
+  const g = mk(2, { classic: true });
+  const [a, b, c] = groupTiles('ost'), act = (type, tile) => g.act('p0', { type, tile });
+  own(g, 'p0', a, b);
+  broken(() => act('build', a));
+  own(g, 'p0', c);
+  act('build', a);
+  broken(() => act('build', a));
+  broken(() => act('pawn', b));
+  act('build', b); act('build', c); act('build', a);
+  broken(() => act('sell', b));
+  act('sell', a);
+});
+
+test('Klassisch: keine Taube, Ereignisse, Gegenstände oder Umstiege', () => {
+  const g = mk(2, { classic: true, rounds: 0 });
+  own(g, 'p1', 1);
+  for (let i = 0; i < 12; i++) g.newRound();
+  assert.deepEqual([g.pigeon, g.event], [null, null]);
+  const p = g.players[0];
+  p.pos = 9; g.land(p);
+  assert.deepEqual([p.items.length, p.money], [0, 1250]);
+  p.pos = 5; g.land(p);
+  assert.equal(g.turn.metro, false);
+  own(g, 'p1', 11); g.turn.dice = [3, 4];
+  assert.equal(g.rent(11), 56);
+});
+
 test('400 komplette Partien laufen ohne Fehler bis zum Ende', () => {
   let rounds = 0, byBroke = 0;
   for (let s = 1; s <= 400; s++) {
-    const g = mk(2 + (s % 7), { rounds: s % 4 ? 25 : 200, auctions: s % 5 !== 0 }, s * 7919);
+    const g = mk(2 + (s % 7), { rounds: s % 4 ? 25 : 200, auctions: s % 5 !== 0, classic: s % 2 === 0 }, s * 7919);
     let steps = 0;
     while (g.phase !== 'over') {
       assert.ok(++steps < 60000, `Partie ${s} hängt in Phase ${g.phase}`);

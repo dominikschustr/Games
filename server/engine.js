@@ -10,6 +10,8 @@ export const CLEANING = 30;
 const MAX_ITEMS = 3;
 const QUEUE_START = 30;
 const QUEUE_STEP = 15;
+const TRAP_FACTOR = 8;
+const FOUND_MONEY = 50;
 const AUCTION_MS = 9000;
 const BID_MS = 6000;
 
@@ -21,7 +23,7 @@ export class Game {
   constructor(players, settings = {}, { random = Math.random, now = Date.now } = {}) {
     this.random = random;
     this.now = now;
-    this.settings = { money: 1200, rounds: 25, auctions: true, ...settings };
+    this.settings = { money: 1200, rounds: 25, auctions: true, classic: true, ...settings };
     this.players = players.map((p) => ({
       id: p.id, name: p.name, char: p.char, bot: !!p.bot,
       money: this.settings.money, pos: 0, stuck: 0, items: [], shield: false, stink: false, broke: false,
@@ -47,6 +49,7 @@ export class Game {
 
   // ---------- Hilfen ----------
   freshTurn() { return { doubles: 0, again: false, extra: 0, buy: null, metro: false, debt: null, dice: null }; }
+  get classic() { return this.settings.classic; }
   get cur() { return this.players[this.idx]; }
   get alive() { return this.players.filter((p) => !p.broke); }
   player(id) { return this.players.find((p) => p.id === id); }
@@ -84,7 +87,7 @@ export class Game {
     if (s.owner === null || s.pawned || this.pigeon === i || this.event?.id === 'strike') return 0;
     let r;
     if (t.type === 'metro') r = METRO_FARE[METROS.filter((m) => this.tiles[m].owner === s.owner).length];
-    else if (t.type === 'trap') r = s.queue;
+    else if (t.type === 'trap') r = this.classic ? TRAP_FACTOR * (this.turn.dice ? this.turn.dice[0] + this.turn.dice[1] : 7) : s.queue;
     else {
       r = t.base * LEVEL_FACTOR[s.level];
       if (s.level === 0 && this.ownedInGroup(s.owner, t.group) === 3) r *= 2;
@@ -179,11 +182,14 @@ export class Game {
     if (t.price) {
       if (s.owner === null) this.turn.buy = i;
       else if (s.owner !== p.id) this.payRent(p, i);
-      if (t.type === 'metro' && !hopped && this.event?.id !== 'strike') this.turn.metro = true;
+      if (t.type === 'metro' && !this.classic && !hopped && this.event?.id !== 'strike') this.turn.metro = true;
       return;
     }
     if (t.type === 'card') this.drawCard(p);
-    else if (t.type === 'market') this.giveItem(p);
+    else if (t.type === 'market') {
+      if (this.classic) { this.money(p, FOUND_MONEY); this.say(`${p.name} verkauft Omas Lampe auf dem Flohmarkt für ${FOUND_MONEY} ₣.`, p.id); }
+      else this.giveItem(p);
+    }
     else if (t.type === 'jam') this.jam(p);
     else if (t.type === 'ticket') {
       const fee = Math.max(40, Math.round(p.money * 0.1));
@@ -227,7 +233,7 @@ export class Game {
 
   drawCard(p) {
     if (!this.deck.length) {
-      this.deck = CARDS.map((_, i) => i);
+      this.deck = CARDS.flatMap((c, i) => (this.classic && c.chaos ? [] : [i]));
       for (let i = this.deck.length - 1; i > 0; i--) {
         const j = Math.floor(this.random() * (i + 1));
         [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
@@ -255,6 +261,7 @@ export class Game {
   newRound() {
     this.round++;
     if (this.settings.rounds && this.round > this.settings.rounds) return this.finish();
+    if (this.classic) return;
     if (this.event && this.round > this.event.until) this.event = null;
     if (this.round % 3 === 0 && !this.event) this.startEvent(this.pick(Object.keys(WORLD_EVENTS)));
     const spots = this.tiles.flatMap((s, i) => (s.owner !== null && !s.pawned && i !== this.pigeon ? [i] : []));
@@ -354,7 +361,17 @@ export class Game {
   buildable(pid, i) {
     const t = TILES[i], s = this.tiles[i];
     if (t.type !== 'prop' || s.owner !== pid || s.pawned || s.level >= 4) return false;
-    return this.ownedInGroup(pid, t.group) >= (s.level < 2 ? 2 : 3);
+    if (!this.classic) return this.ownedInGroup(pid, t.group) >= (s.level < 2 ? 2 : 3);
+    // Klassisch: ganzes Viertel, nichts verpfändet, gleichmäßig bauen
+    return groupTiles(t.group).every((j) => this.tiles[j].owner === pid && !this.tiles[j].pawned && this.tiles[j].level >= s.level);
+  }
+  sellable(pid, i) {
+    const t = TILES[i], s = this.tiles[i];
+    return !!s && s.owner === pid && s.level > 0 && (!this.classic || groupTiles(t.group).every((j) => this.tiles[j].level <= s.level));
+  }
+  pawnable(pid, i) {
+    const s = this.tiles[i], g = TILES[i]?.group;
+    return !!s && s.owner === pid && !s.pawned && s.level === 0 && (!this.classic || !g || groupTiles(g).every((j) => this.tiles[j].level === 0));
   }
 
   view(pid) {
@@ -365,7 +382,7 @@ export class Game {
       tiles: this.tiles.map((s, i) => ({
         ...s, rent: TILES[i].price ? this.rent(i) : undefined,
         can: s.owner === pid ? {
-          build: this.buildable(pid, i) ? this.upgradeCost(i) : 0, trade: this.tradable(pid, i), redeem: this.redeemCost(i),
+          build: this.buildable(pid, i) ? this.upgradeCost(i) : 0, sell: this.sellable(pid, i), pawn: this.pawnable(pid, i), trade: this.tradable(pid, i), redeem: this.redeemCost(i),
         } : undefined,
         tradable: s.owner !== null && this.tradable(s.owner, i),
       })),
@@ -468,7 +485,7 @@ const ACTIONS = {
   } },
   sell: { turn: true, phases: ['roll', 'end', 'debt', 'buy'], run(g, p, { tile }) {
     const s = g.tiles[tile];
-    need(s && s.owner === p.id && s.level > 0, 'Hier gibt es nichts abzureißen.');
+    need(g.sellable(p.id, tile), 'Hier kannst du gerade nichts schließen. Im klassischen Spiel geht es gleichmäßig abwärts.');
     s.level--;
     g.money(p, Math.floor(TILES[tile].upgrade / 2));
     g.say(`${p.name} schließt ein Lokal in ${TILES[tile].name}.`, p.id);
@@ -476,7 +493,7 @@ const ACTIONS = {
   } },
   pawn: { turn: true, phases: ['roll', 'end', 'debt', 'buy'], run(g, p, { tile }) {
     const s = g.tiles[tile];
-    need(s && s.owner === p.id && !s.pawned && s.level === 0, 'Das lässt sich nicht verpfänden.');
+    need(g.pawnable(p.id, tile), 'Das lässt sich nicht verpfänden. Schließ erst die Lokale im Viertel.');
     s.pawned = true;
     g.money(p, Math.floor(TILES[tile].price / 2));
     g.say(`${p.name} verpfändet ${TILES[tile].name}.`, p.id);

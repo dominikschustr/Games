@@ -174,6 +174,7 @@ function renderLobby() {
         <section class="panel">
           <h2>Freunde einladen</h2>
           <div class="invite"><output>${esc(room.code.toUpperCase())}</output><button class="btn ghost" data-copy>Link kopieren</button></div>
+          <h3>Spielart</h3><div class="seg">${opt('classic', true, 'Klassisch')}${opt('classic', false, 'Pariser Chaos')}</div><p class="muted hint">${s.classic ? 'Kaufen, ganze Viertel sammeln, gleichmäßig ausbauen.' : 'Mit Taube, Streiks, Gegenständen und Métro-Umstieg.'}</p>
           <h3>Startgeld</h3><div class="seg">${[800, 1200, 1800, 2500].map((v) => opt('money', v, fr(v))).join('')}</div>
           <h3>Spieldauer</h3><div class="seg">${[[15, '15 Runden'], [25, '25 Runden'], [40, '40 Runden'], [0, 'Bis zur Pleite']].map(([v, l]) => opt('rounds', v, l)).join('')}</div>
           <h3>Abgelehnte Häuser</h3><div class="seg">${opt('auctions', true, 'versteigern')}${opt('auctions', false, 'bleiben frei')}</div>
@@ -194,27 +195,16 @@ function tileHtml(t) {
   const p = pos[t.id];
   const style = `left:${p.x - STAGE.tw / 2}px;top:${p.y - STAGE.th / 2}px;${t.group ? `--g:${GROUPS[t.group].color}` : ''}`;
   const head = t.type === 'prop' ? `<span class="arr">${t.arr.replace(/(\d+)(er|e)/, '$1<sup>$2</sup>')} Arr<sup>t</sup></span>`
-    : t.type === 'trap' ? `<span class="arr">${t.name === 'Louvre' ? '🖼️' : '🗼'} Schlange</span>` : `<span class="ico">${TYPE_ICON[t.type]}</span>`;
+    : t.type === 'trap' ? `<span class="arr">${t.name === 'Louvre' ? '🖼️' : '🗼'}</span>` : `<span class="ico">${TYPE_ICON[t.type]}</span>`;
   const short = { 'Kreisel am Triumphbogen': 'Kreisel' }[t.name] || t.name;
   return `<button class="tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${head}<span class="nm">${esc(short)}</span><span class="pr"></span><span class="own"></span></button>`;
 }
-// Innere Fahrspur: dort laufen die Figuren, ohne Namen zu verdecken.
-const lane = (d) => pos.map((p) => [p.x - p.nx * d, p.y - p.ny * d]);
-const pathOf = (pts) => {
-  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  let d = `M${mid(pts[n - 1], pts[0])}`;
-  pts.forEach((p, i) => { d += `Q${p} ${mid(p, pts[(i + 1) % n])}`; });
-  return `${d}Z`;
-};
-
 function buildGame() {
   screen = 'game';
   tab = 'log'; unread = 0;
   app.innerHTML = `<main class="game">
     <section class="board-wrap" aria-label="Spielbrett">
       <div class="stage-box"><div class="stage" data-time="0">
-        <svg class="road" viewBox="0 0 ${STAGE.w} ${STAGE.h}" aria-hidden="true"><defs><clipPath id="inner"><path d="${pathOf(lane(94))}"/></clipPath></defs>
-          <path d="${pathOf(lane(26))}" class="asphalt"/><path d="${pathOf(lane(65))}" class="stripe"/></svg>
         <div class="view">${panorama()}</div>
         ${TILES.map(tileHtml).join('')}
         <div class="pigeon" hidden>${pigeonSvg}</div>
@@ -268,8 +258,8 @@ function placeTokens(follow) {
     const t = pos[i];
     els.forEach((el, k) => {
       const row = Math.floor(k / 3), inRow = Math.min(3, els.length - row * 3), off = ((k % 3) - (inRow - 1) / 2) * 27;
-      const d = 64 + row * 26;
-      el.style.transform = `translate(${t.x - t.nx * d - t.ny * off}px, ${t.y - t.ny * d + t.nx * off}px) translate(-50%, -50%)`;
+      const flat = t.ny !== 0;
+      el.style.transform = `translate(${t.lx - t.nx * row * 26 + (flat ? off : 0)}px, ${t.ly - t.ny * row * 26 + (flat ? 0 : off)}px) translate(-50%, -50%)`;
     });
   }
   if (follow && innerWidth < 900) {
@@ -281,7 +271,7 @@ function placePigeon() {
   const el = $('.pigeon');
   if (!el) return;
   el.hidden = game.pigeon === null;
-  if (game.pigeon !== null) el.style.transform = `translate(${pos[game.pigeon].x + 12}px, ${pos[game.pigeon].y - 58}px)`;
+  if (game.pigeon !== null) el.style.transform = `translate(${pos[game.pigeon].x - 25}px, ${Math.max(0, pos[game.pigeon].y - 62)}px)`;
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const dieFace = (n) => Array.from({ length: 9 }, (_, i) => `<b class="${PIPS[n].includes(i) ? 'on' : ''}"></b>`).join('');
@@ -308,7 +298,7 @@ function renderGame() {
     el.classList.toggle('hot', game.event?.id === 'fashion' && game.event.group === t.group);
     el.style.setProperty('--pc', o ? CHARACTERS[o.char].color : 'transparent');
     $('.own', el).innerHTML = o ? figure(o.char) : '';
-    $('.pr', el).textContent = !t.price ? '' : s.pawned ? 'verpfändet' : !o ? (t.type === 'trap' ? `${t.price} ₣` : `${t.price} ₣`) : s.level ? LEVELS[s.level].icon.repeat(1) + ` ${s.rent} ₣` : `${s.rent} ₣`;
+    $('.pr', el).textContent = !t.price ? '' : s.pawned ? 'verpfändet' : !o ? (t.type === 'trap' ? `${t.price} ₣` : `${t.price} ₣`) : t.type === 'trap' && room.settings.classic ? '8 × Wurf' : s.level ? LEVELS[s.level].icon.repeat(1) + ` ${s.rent} ₣` : `${s.rent} ₣`;
     el.classList.toggle('lvl', s.level > 0);
   }
   placeTokens(game.cur);
@@ -412,15 +402,15 @@ function openTile(i) {
   const mine = s.owner === me && p && !p.broke, turn = game.cur === me, free = turn && ['roll', 'end'].includes(game.phase);
   const raise = turn && ['roll', 'end', 'debt', 'buy'].includes(game.phase);
   let body = '';
-  if (t.type === 'prop') body = `<table>${LEVELS.map((l, n) => `<tr class="${o && n === s.level ? 'now' : ''}"><td>${l.icon} ${l.name}</td><td>${fr(t.base * LEVEL_FACTOR[n])}</td></tr>`).join('')}</table><p class="muted">Leerstand im kompletten Viertel bringt doppelt. Ausbau kostet ${fr(t.upgrade)} je Stufe: bis zum Café brauchst du zwei Felder im Viertel, darüber alle drei.</p>`;
-  if (t.type === 'metro') body = `<table>${[1, 2, 3, 4].map((n) => `<tr><td>${n} ${n === 1 ? 'Station' : 'Stationen'}</td><td>${fr(METRO_FARE[n])}</td></tr>`).join('')}</table><p class="muted">Wer hier landet, darf einmal zu einer anderen Station fahren.</p>`;
-  if (t.type === 'trap') body = `<p>In der Schlange stehen gerade <b>${fr(s.queue)}</b>. Jeder, der vorbeiläuft, macht sie 15 ₣ länger. Wer hier landet, zahlt alles auf einmal.</p>`;
+  if (t.type === 'prop') body = `<table>${LEVELS.map((l, n) => `<tr class="${o && n === s.level ? 'now' : ''}"><td>${l.icon} ${l.name}</td><td>${fr(t.base * LEVEL_FACTOR[n])}</td></tr>`).join('')}</table><p class="muted">Leerstand im kompletten Viertel bringt doppelt. Ausbau kostet ${fr(t.upgrade)} je Stufe. ${room.settings.classic ? 'Dafür brauchst du das ganze Viertel und baust gleichmäßig aus.' : 'Bis zum Café brauchst du zwei Felder im Viertel, darüber alle drei.'}</p>`;
+  if (t.type === 'metro') body = `<table>${[1, 2, 3, 4].map((n) => `<tr><td>${n} ${n === 1 ? 'Station' : 'Stationen'}</td><td>${fr(METRO_FARE[n])}</td></tr>`).join('')}</table>${room.settings.classic ? '' : '<p class="muted">Wer hier landet, darf einmal zu einer anderen Station fahren.</p>'}`;
+  if (t.type === 'trap') body = room.settings.classic ? '<p>Wer hier landet, zahlt das <b>Achtfache</b> seines Würfelwurfs.</p>' : `<p>In der Schlange stehen gerade <b>${fr(s.queue)}</b>. Jeder, der vorbeiläuft, macht sie 15 ₣ länger. Wer hier landet, zahlt alles auf einmal.</p>`;
   const b = (a, label, dis, cls = '') => `<button class="btn ${cls}" data-act="${a}" data-on="${i}" ${dis ? 'disabled' : ''}>${label}</button>`;
   let acts = '';
   if (mine) {
     if (s.can.build) acts += b('build', `${LEVELS[s.level + 1].name} eröffnen, ${fr(s.can.build)}`, !free || p.money < s.can.build);
-    if (s.level) acts += b('sell', `Schließen, +${fr(Math.floor(t.upgrade / 2))}`, !raise, 'ghost');
-    else if (!s.pawned) acts += b('pawn', `Verpfänden, +${fr(Math.floor(t.price / 2))}`, !raise, 'ghost');
+    if (s.can.sell) acts += b('sell', `Schließen, +${fr(Math.floor(t.upgrade / 2))}`, !raise, 'ghost');
+    else if (s.can.pawn) acts += b('pawn', `Verpfänden, +${fr(Math.floor(t.price / 2))}`, !raise, 'ghost');
     if (s.pawned) acts += b('redeem', `Auslösen, ${fr(s.can.redeem)}`, !free || p.money < s.can.redeem);
     if (game.pigeon === i) acts += b('clean', `Taube verscheuchen, ${fr(30)}`, p.money < 30 || ['auction', 'debt', 'over'].includes(game.phase));
   }
@@ -461,7 +451,16 @@ function renderOffers() {
   openDialog(`<h2>${esc(from.name)} will handeln</h2><div class="cols"><div class="col"><h3>Du bekommst</h3>${side(inc.give)}</div><div class="col"><h3>Du gibst</h3>${side(inc.get)}</div></div><div class="row"><button class="btn big" data-trade-yes="${inc.id}">Einverstanden</button><button class="btn ghost" data-trade-no="${inc.id}">Non!</button></div>`);
   dialogRoot.dataset.offer = inc.id;
 }
-const showRules = () => openDialog(`<h2>So gehst du nicht pleite</h2><ul class="rules">
+const showRules = () => openDialog(room.settings.classic ? `<h2>So gehst du nicht pleite</h2><ul class="rules">
+  <li><b>Ziel:</b> Nach der letzten Runde gewinnt das größte Vermögen. Oder du bist vorher als Einziger nicht pleite.</li>
+  <li><b>Kaufen:</b> Landest du auf einem freien Feld, kannst du es kaufen. Sonst wird es je nach Einstellung versteigert.</li>
+  <li><b>Miete:</b> Wer bei anderen landet, zahlt. Im kompletten Viertel gilt ohne Ausbau die doppelte Miete.</li>
+  <li><b>Ausbauen:</b> Erst mit allen drei Feldern eines Viertels, und immer gleichmäßig: Bäckerstand, Café, Bistro, Sternelokal.</li>
+  <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm und Louvre</b> kosten das Achtfache des Wurfs.</li>
+  <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch landest du im Kreisel.</li>
+  <li><b>Kreisel:</b> Raus geht es mit Pasch, Taxi oder nach zwei Fehlversuchen.</li>
+  <li><b>Gare du Nord:</b> Jede Durchfahrt bringt 200 ₣.</li>
+  <li><b>Klamm?</b> Verpfände Felder, schließ Lokale oder handle mit den anderen.</li></ul>` : `<h2>So gehst du nicht pleite</h2><ul class="rules">
   <li><b>Ziel:</b> Nach der letzten Runde gewinnt das größte Vermögen. Oder du bist vorher als Einziger nicht pleite.</li>
   <li><b>Ausbauen:</b> Mit zwei Feldern eines Viertels eröffnest du Bäckerstand und Café, mit allen dreien Bistro und Sternelokal.</li>
   <li><b>Métro:</b> Auf einer Station darfst du einmal umsteigen.</li>
@@ -498,7 +497,7 @@ function floatMoney({ p, amt }) {
   const t = pos[shown[p]], el = document.createElement('div');
   el.className = `float ${amt > 0 ? 'plus' : 'minus'}`;
   el.textContent = `${amt > 0 ? '+' : '−'}${Math.abs(amt)} ₣`;
-  el.style.left = `${t.x - t.nx * 64}px`; el.style.top = `${t.y - t.ny * 64 - 20}px`;
+  el.style.left = `${t.lx}px`; el.style.top = `${t.ly - 20}px`;
   $('.stage').append(el);
   setTimeout(() => el.remove(), 1600);
 }
@@ -506,7 +505,7 @@ function bubble(id, text) {
   if (screen !== 'game' || shown[id] === undefined || byId(id)?.broke) return;
   const t = pos[shown[id]], el = document.createElement('div');
   el.className = 'bubble'; el.textContent = text;
-  el.style.left = `${Math.max(90, Math.min(STAGE.w - 90, t.x - t.nx * 64))}px`; el.style.top = `${Math.max(60, t.y - t.ny * 64 - 26)}px`;
+  el.style.left = `${Math.max(90, Math.min(STAGE.w - 90, t.lx))}px`; el.style.top = `${Math.max(60, t.ly - 26)}px`;
   $('.stage').append(el);
   setTimeout(() => el.remove(), 2600);
 }
@@ -569,6 +568,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 addEventListener('resize', () => fit());
+// Hält die Verbindung und einen schlafenden Gratis-Server wach, solange jemand im Raum ist.
+setInterval(() => { if (me) send({ t: 'ping' }); }, 4 * 60_000);
 
 renderHome();
 const start = codeFromUrl();

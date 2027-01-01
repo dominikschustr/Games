@@ -30,6 +30,8 @@ const server = createServer(async (req, res) => {
       'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
       'cache-control': file.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache',
       'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'no-referrer',
     });
     res.end(body);
   } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Hier ist nichts. Nicht mal eine Taube.'); }
@@ -43,7 +45,13 @@ function newCode() {
   return code;
 }
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
+// Nur die eigene Seite darf sich verbinden.
+const sameOrigin = ({ req }) => {
+  if (!req.headers.origin) return true;
+  try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
+};
+const MAX_CONNECTIONS = 1000;
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024, verifyClient: (info) => wss.clients.size < MAX_CONNECTIONS && sameOrigin(info) });
 wss.on('connection', (ws) => {
   ws.alive = true;
   ws.budget = 40;
@@ -89,6 +97,16 @@ setInterval(() => {
   }
 }, 5000);
 setInterval(() => { for (const r of rooms.values()) if (r.expired()) { r.close(); rooms.delete(r.code); } }, 60_000);
+
+// Hoster schicken bei einem Update SIGTERM: Spieler informieren, sauber beenden.
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
+  for (const ws of wss.clients) {
+    if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'error', text: 'Der Server startet neu. Öffnet gleich einen neuen Raum.', fatal: true }));
+    ws.close(1001);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+});
 
 server.listen(PORT, () => {
   console.log(`\n  Pleite in Paris läuft:\n  Dieser Rechner:  http://localhost:${PORT}`);

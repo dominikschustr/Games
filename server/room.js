@@ -21,7 +21,7 @@ export class Room {
     this.code = code;
     this.seats = [];
     this.host = null;
-    this.settings = { money: 1200, rounds: 25, auctions: true };
+    this.settings = { money: 1200, rounds: 25, auctions: true, classic: true };
     this.game = null;
     this.chat = [];
     this.emptySince = Date.now();
@@ -135,6 +135,7 @@ export class Room {
         if (MONEY.includes(v.money)) this.settings.money = v.money;
         if (ROUNDS.includes(v.rounds)) this.settings.rounds = v.rounds;
         if (typeof v.auctions === 'boolean') this.settings.auctions = v.auctions;
+        if (typeof v.classic === 'boolean') this.settings.classic = v.classic;
         return this.broadcast();
       }
       case 'start': {

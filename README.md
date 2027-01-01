@@ -14,7 +14,14 @@ die beim Start im Terminal steht. Anderer Port: `PORT=8080 npm start`.
 
 Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hinzu.
 
-## Besonderheiten
+## Spielarten
+
+**Klassisch** (Standard): kaufen, Miete kassieren, ganze Viertel sammeln, gleichmäßig ausbauen,
+verpfänden, handeln, versteigern.
+
+**Pariser Chaos**: zusätzlich mit allem, was unten steht.
+
+## Besonderheiten im Pariser Chaos
 
 - **Taube Jacqueline** setzt sich jede Runde auf ein Feld; dort gibt es keine Miete.
 - **Kreisel am Triumphbogen**: raus per Pasch, Taxi oder Geduld.
@@ -38,4 +45,18 @@ Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hin
 Tests: `npm test`
 
 Räume liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende Partien.
-Zum Hosten braucht es einen dauerhaft laufenden Node-Server mit WebSockets und genau einer Instanz.
+
+## Ins Internet stellen (Render)
+
+Render braucht das Projekt in einem GitHub-, GitLab- oder Bitbucket-Repository.
+
+1. Privates Repository anlegen und das Projekt hochladen.
+2. Auf https://render.com ein Konto anlegen und mit dem Git-Anbieter verbinden.
+3. **New > Blueprint** wählen und das Repository auswählen. Die Einstellungen stehen in `render.yaml`.
+4. Die angezeigte `onrender.com`-Adresse öffnen, Raum öffnen, Link verschicken.
+
+Im Gratis-Tarif schläft der Server nach 15 Minuten ohne Besuch ein. Der nächste Aufruf dauert dann
+etwa eine Minute. Solange jemand im Raum ist, bleibt er wach.
+
+Andere Anbieter: Das `Dockerfile` läuft überall, wo WebSockets erlaubt sind.
+Wichtig: nur **eine** Instanz, weil die Räume im Arbeitsspeicher liegen.

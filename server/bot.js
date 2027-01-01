@@ -11,8 +11,8 @@ const worth = (g, pid, i) => {
 
 function raise(g, p) {
   const own = g.ownedTiles(p.id);
-  const built = own.filter((i) => g.tiles[i].level > 0).sort((a, b) => TILES[a].price - TILES[b].price);
-  const free = own.filter((i) => !g.tiles[i].pawned && g.tiles[i].level === 0).sort((a, b) => worth(g, p.id, a) - worth(g, p.id, b));
+  const built = own.filter((i) => g.tiles[i].level > 0).sort((a, b) => g.tiles[b].level - g.tiles[a].level || TILES[a].price - TILES[b].price);
+  const free = own.filter((i) => g.pawnable(p.id, i)).sort((a, b) => worth(g, p.id, a) - worth(g, p.id, b));
   if (free.length) return { type: 'pawn', tile: free[0] };
   if (built.length) return { type: 'sell', tile: built[0] };
   return { type: 'bankrupt' };
