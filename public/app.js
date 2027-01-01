@@ -1,6 +1,7 @@
 import {
   TILES, GROUPS, CHARACTERS, ITEMS, LEVELS, LEVEL_FACTOR, METROS, METRO_FARE, WORLD_EVENTS, STAGE, tallStage, layout, groupTiles,
 } from './shared/board.js';
+import { suggest, fairMoney } from './shared/trade.js';
 import { project, figure, avatar, icon, building, cityMap } from './art.js';
 import { sfx, isMuted, toggleMute } from './sound.js';
 import { p2p, openSocket, hosting, guestCount, closeHosted, update } from './net.js';
@@ -533,17 +534,53 @@ function tradeNotes(other, give, get) {
   return notes.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('');
 }
 
+// ---------- Vorschläge ----------
+const setName = (k) => (GROUPS[k] ? `die ganze Gruppe „${GROUPS[k].name}“` : 'alle Métro-Stationen');
+const partName = ({ key, n, all }) => `${n} von ${all} ${GROUPS[key] ? `in „${GROUPS[key].name}“` : 'Métro-Stationen'}`;
+const dealKey = (d) => `${d.to}|${d.give.tiles}|${d.get.tiles}`;
+const sentDeals = new Map();
+let ideas = [];
+/** Warum sich der Tausch für eine Seite lohnt */
+const benefit = (pr, side) => {
+  if (pr.full.length) return `bekommst ${pr.full.map(setName).join(' und ')}`;
+  if (pr.more.length) return `hast danach ${pr.more.map(partName).join(' und ')}`;
+  return side.money ? `bekommst ${fr(side.money)} auf die Hand` : 'machst einen guten Tausch';
+};
+const third = (t) => t.replace(/^bekommst/, 'bekommt').replace(/^hast/, 'hat').replace(/^machst/, 'macht');
+/** Was ich gerade erst angeboten habe, schlage ich ein paar Runden lang nicht wieder vor. */
+const freshIdeas = (to) => suggest(game, me, { to, max: 12 }).filter((d) => !(game.round - sentDeals.get(dealKey(d)) < 3)).slice(0, 3);
+const chip = (i) => `<span class="chip" style="--g:${tileColor(i)}">${icon(TILES[i].icon)}${esc(TILES[i].name)}</span>`;
+const chips = (s) => `${s.tiles.map(chip).join('')}${s.money ? `<span class="chip cashchip">${fr(s.money)}</span>` : ''}`;
+function ideaList(to = null) {
+  ideas = freshIdeas(to);
+  const none = to ? '' : '<p class="muted">Gerade gibt es keinen Tausch, der beiden etwas bringt. Schau nach ein paar Käufen wieder rein.</p>';
+  if (!ideas.length) return none && `<h3>Vorschläge für dich</h3>${none}`;
+  return `<h3>${to ? 'Vorschläge' : 'Vorschläge für dich'}</h3><ul class="ideas">${ideas.map((d, n) => {
+    const p = byId(d.to);
+    return `<li class="${d.me.full.length ? 'top' : ''}"><div class="idea-who">${avatar(p.char)}<b>${esc(p.name)}</b>${d.sure ? '<em>Sagt sicher zu</em>' : ''}</div>
+      <div class="swap"><div class="give"><small>Du gibst</small>${chips(d.give)}</div><div class="get"><small>Du bekommst</small>${chips(d.get)}</div></div>
+      <p><b>Du</b> ${esc(benefit(d.me, d.get))}.<br><b>${esc(p.name)}</b> ${esc(third(benefit(d.you, d.give)))}.</p>
+      <div class="idea-acts"><button type="button" class="btn small" data-idea="${n}">Anbieten</button><button type="button" class="btn small ghost" data-idea-edit="${n}">Anpassen</button></div></li>`;
+  }).join('')}</ul>`;
+}
+function sendDeal(d) {
+  sentDeals.set(dealKey(d), game.round);
+  act('offer', { to: d.to, give: d.give, get: d.get });
+  toast(`Angebot an ${byId(d.to).name} gesendet.`);
+  closeDialog();
+}
+
 /** pre: vorausgefüllte Seiten, z. B. für ein Gegenangebot */
 function openTrade(to = null, pre = null, counter = null) {
   if (!canTradeAtAll()) return;
   const running = game.trades.filter((t) => t.from === me);
   if (!to) {
-    openDialog(`<h2>Mit wem willst du handeln?</h2>
-      <div class="who-list">${partners().map((p) => {
+    openDialog(`<h2>Handeln</h2>${ideaList()}
+      <h3>Selbst zusammenstellen</h3><div class="who-list">${partners().map((p) => {
     const n = game.tiles.filter((t) => t.owner === p.id).length;
     return `<button data-trade="${p.id}">${avatar(p.char)}<span><b>${esc(p.name)}</b><small>${n} ${n === 1 ? 'Ort' : 'Orte'}</small></span><strong>${fr(p.money)}</strong></button>`;
   }).join('')}</div>
-      ${running.length ? `<h3>Deine offenen Angebote</h3><ul class="running">${running.map((t) => `<li><span><b>An ${esc(byId(t.to).name)}</b><small>Du gibst ${sideText(t.give)}. Du bekommst ${sideText(t.get)}.</small></span><button class="btn small ghost" data-trade-no="${t.id}">Zurückziehen</button></li>`).join('')}</ul>` : ''}`);
+      ${running.length ? `<h3>Deine offenen Angebote</h3><ul class="running">${running.map((t) => `<li><span><b>An ${esc(byId(t.to).name)}</b><small>Du gibst ${sideText(t.give)}. Du bekommst ${sideText(t.get)}.</small></span><button class="btn small ghost" data-trade-no="${t.id}">Zurückziehen</button></li>`).join('')}</ul>` : ''}`, 'trade');
     return;
   }
   const a = byId(me), b = byId(to);
@@ -559,19 +596,27 @@ function openTrade(to = null, pre = null, counter = null) {
   }).join('')}</div>` : `<p class="muted">${k === 'give' ? 'Du besitzt' : `${esc(p.name)} besitzt`} noch keine Orte.</p>`}</fieldset>`;
   };
   openDialog(`<h2>${counter ? 'Gegenangebot an' : 'Handel mit'} ${esc(b.name)}</h2>
-    ${counter ? '' : '<button type="button" class="back" data-trade-open>Anderen Mitspieler wählen</button>'}
+    ${counter ? '' : '<button type="button" class="back" data-trade-open>Zurück zur Übersicht</button>'}
+    ${counter || pre ? '' : ideaList(to)}
     <form id="trade"><div class="cols">${list(a, 'give')}${list(b, 'get')}</div>
-      <div class="deal" aria-live="polite"><p class="sum"></p><ul class="notes"></ul><button class="btn big">Angebot senden</button></div></form>`, 'wide trade');
+      <div class="deal" aria-live="polite"><p class="sum"></p><ul class="notes"></ul><div class="row"><button class="btn big">Angebot senden</button><button type="button" class="btn ghost" data-fair>Geld fair ausgleichen</button></div></div></form>`, 'wide trade');
   const form = $('#trade');
   const read = (k) => { const f = new FormData(form); return { money: Math.max(0, Math.floor(Number(f.get(`${k}Money`)) || 0)), tiles: f.getAll(k).map(Number) }; };
+  let fair = null;
   const update = () => {
     const give = read('give'), get = read('get'), empty = !sideValue(give) && !sideValue(get), poor = give.money > a.money ? 'Du hast' : get.money > b.money ? `${b.name} hat` : '';
     $('.sum', form).innerHTML = empty ? 'Tippe Orte an oder gib einen Betrag ein.' : `Du gibst <b>${sideText(give)}</b> und bekommst <b>${sideText(get)}</b>.`;
     $('.notes', form).innerHTML = empty ? '' : poor ? `<li class="bad">${esc(poor)} nicht so viel Geld.</li>` : tradeNotes(b, give, get);
     $('.btn.big', form).disabled = empty || !!poor;
+    fair = give.tiles.length + get.tiles.length ? fairMoney(game, me, to, give.tiles, get.tiles) : null;
+    $('[data-fair]', form).hidden = !fair || (fair.give.money === give.money && fair.get.money === get.money);
   };
   form.oninput = update;
   form.onclick = (e) => {
+    if (e.target.closest('[data-fair]') && fair) {
+      form.elements.giveMoney.value = fair.give.money; form.elements.getMoney.value = fair.get.money;
+      return update();
+    }
     const q = e.target.closest('[data-plus]');
     if (!q) return;
     const input = form.elements[`${q.dataset.side}Money`], n = Number(q.dataset.plus);
@@ -581,9 +626,7 @@ function openTrade(to = null, pre = null, counter = null) {
   form.onsubmit = (e) => {
     e.preventDefault();
     if (counter) act('decline', { id: counter });
-    act('offer', { to, give: read('give'), get: read('get') });
-    toast(`Angebot an ${b.name} gesendet.`);
-    closeDialog();
+    sendDeal({ to, give: read('give'), get: read('get') });
   };
   update();
 }
@@ -692,6 +735,8 @@ document.addEventListener('click', (e) => {
     closeDialog();
     return act('item', { item: d.use, ...(d.steps && { steps: Number(d.steps) }), ...(d.to && { player: d.to }), ...(d.tileid && { tile: Number(d.tileid) }) });
   }
+  if (d.idea) return ideas[d.idea] && sendDeal(ideas[d.idea]);
+  if (d.ideaEdit) { const x = ideas[d.ideaEdit]; return x && openTrade(x.to, { give: x.give, get: x.get }); }
   if ('tradeOpen' in d) return openTrade();
   if (d.trade) return openTrade(d.trade);
   if (d.counter) {

@@ -1,13 +1,7 @@
 // Entscheidet für Computergegner und für Spieler, die die Verbindung verloren haben.
-import { TILES, METROS, groupTiles } from '../shared/board.js';
+import { TILES, METROS } from '../shared/board.js';
+import { worth, botAccepts, suggest } from '../shared/trade.js';
 import { BAIL } from './engine.js';
-
-const worth = (g, pid, i) => {
-  const t = TILES[i];
-  if (!t.group) return t.price;
-  const mine = groupTiles(t.group).filter((j) => j !== i && g.tiles[j].owner === pid).length;
-  return t.price * [1, 1.3, 1.8][mine];
-};
 
 function raise(g, p) {
   const own = g.ownedTiles(p.id);
@@ -39,19 +33,13 @@ function useItem(g, p) {
   return null;
 }
 
-/** Fehlt nur noch ein Feld zur Gruppe? Dann macht der Computer alle paar Runden ein Kaufangebot. */
+/** Alle paar Runden schlägt der Computer einen Tausch vor, der ihm eine ganze Gruppe bringt und auch dem anderen nützt. */
 function propose(g, p) {
-  if (!p.bot || g.round - (p.offeredIn ?? -9) < 4) return null;
-  for (const i of g.ownedTiles(p.id)) {
-    const group = TILES[i].group;
-    if (!group || g.ownedInGroup(p.id, group) !== groupTiles(group).length - 1) continue;
-    const want = groupTiles(group).find((j) => g.tiles[j].owner !== p.id), owner = g.tiles[want].owner;
-    const money = Math.ceil(worth(g, owner, want) * 1.5 / 10) * 10;
-    if (owner && g.tradable(owner, want) && p.money > money + 100) {
-      return { type: 'offer', to: owner, give: { money, tiles: [] }, get: { money: 0, tiles: [want] } };
-    }
-  }
-  return null;
+  if (!p.bot || g.round - (p.offeredIn ?? -9) < 4 || p.lookedIn === g.round) return null;
+  p.lookedIn = g.round;
+  const state = { players: g.players, tiles: g.tiles.map((t, i) => ({ owner: t.owner, pawned: t.pawned, tradable: t.owner !== null && g.tradable(t.owner, i) })) };
+  const best = suggest(state, p.id, { max: 1 })[0];
+  return best?.me.full.length ? { type: 'offer', to: best.to, give: best.give, get: best.get } : null;
 }
 
 /** Nächste Aktion für pid oder null, wenn gerade nichts zu tun ist. */
@@ -69,10 +57,7 @@ export function decide(g, pid) {
 
   const offer = g.trades.find((t) => t.to === pid);
   if (offer) {
-    const value = (owner, list) => list.reduce((n, i) => n + worth(g, owner, i) * (g.tiles[i].pawned ? 0.5 : 1), 0);
-    const plus = offer.give.money + value(pid, offer.give.tiles);
-    const minus = offer.get.money + Math.max(value(pid, offer.get.tiles), value(offer.from, offer.get.tiles));
-    return { type: plus >= minus * 1.05 && g.tradeValid(offer) ? 'accept' : 'decline', id: offer.id };
+    return { type: botAccepts(g, offer) && g.tradeValid(offer) ? 'accept' : 'decline', id: offer.id };
   }
   if (g.cur !== p) return null;
 

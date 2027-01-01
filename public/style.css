@@ -282,3 +282,12 @@ body:has(.game.tall) #toasts:has(.bought) { top: 192px; } body:has(.game.tall) .
 .home > .map { opacity: .5; } .title { font-size: 50px; } .title .sub { font-size: 18px; }
 .tall .balloon { display: none; }
 .mark.on .halo { animation: none; } .view .map { will-change: transform; }
+
+/* Vorschläge beim Handeln */
+.dialog.trade > h3 { margin: 16px 0 8px; } .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.ideas li { display: grid; gap: 10px; align-content: start; grid-template-rows: auto auto 1fr auto; padding: 14px; border-radius: 14px; background: var(--raise); border: 1.5px solid var(--line); } .ideas li.top { border-color: #f2c572; }
+.idea-who { display: flex; align-items: center; gap: 9px; } .idea-who .ava { width: 30px; height: 30px; } .idea-who em { margin-left: auto; font-style: normal; font-size: .78rem; font-weight: 650; color: #7ee2a0; }
+.swap { display: grid; gap: 8px; } .swap > div { display: flex; flex-wrap: wrap; gap: 5px; } .swap small { width: 100%; font-weight: 700; } .swap .give small { color: #ff9a8d; } .swap .get small { color: #7ee2a0; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 5px; border-radius: 8px; background: color-mix(in srgb, var(--g) 34%, var(--panel)); font-size: .86rem; font-weight: 650; line-height: 1.2; } .chip .ico { width: 24px; height: 24px; } .cashchip { background: var(--panel); padding: 6px 9px; }
+.ideas p { font-size: .88rem; line-height: 1.45; color: var(--soft); } .ideas p b { color: var(--text); } .idea-acts { display: flex; gap: 8px; } .idea-acts .btn { flex: 1; } .deal .row { margin: 0; } [data-fair][hidden] { display: none; }
+@media (max-width: 619px) { .ideas { grid-template-columns: minmax(0, 1fr); } .swap { grid-template-columns: 1fr 1fr; } .swap > div { align-content: start; } .idea-acts .btn { min-height: 44px; } }
