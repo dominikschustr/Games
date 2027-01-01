@@ -1,0 +1,41 @@
+# Pleite in Paris
+
+Ein Brettspiel für 2 bis 8 Leute, jeder im eigenen Browser. Kaufen, ausbauen, streiken, pleitegehen.
+
+## Starten
+
+```bash
+npm install
+npm start
+```
+
+Dann http://localhost:3011 öffnen. Im gleichen WLAN können andere über die Adresse mitspielen,
+die beim Start im Terminal steht. Anderer Port: `PORT=8080 npm start`.
+
+Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hinzu.
+
+## Besonderheiten
+
+- **Taube Jacqueline** setzt sich jede Runde auf ein Feld; dort gibt es keine Miete.
+- **Kreisel am Triumphbogen**: raus per Pasch, Taxi oder Geduld.
+- **Métro**: auf jeder Station einmal umsteigen.
+- **Eiffelturm und Louvre**: Die Schlange wächst, wer landet, zahlt alles.
+- **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt, **C'est la vie**-Karten.
+- Live-Auktionen, Handel, Chat, Sprüche, Tageszeiten.
+- Verbindung weg? Neu laden genügt. Nach 20 Sekunden übernimmt der Autopilot, bis du zurück bist.
+
+## Aufbau
+
+| Ort | Inhalt |
+| --- | --- |
+| `shared/board.js` | Felder, Preise, Figuren, Gegenstände, Brettform |
+| `server/engine.js` | Spielregeln, ohne Netzwerk |
+| `server/cards.js` | Ereigniskarten: hier neue Witze ergänzen |
+| `server/bot.js` | Computergegner und Autopilot |
+| `server/room.js`, `server/index.js` | Räume, Verbindungen, Webserver |
+| `public/` | Oberfläche, Zeichnungen, Geräusche |
+
+Tests: `npm test`
+
+Räume liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende Partien.
+Zum Hosten braucht es einen dauerhaft laufenden Node-Server mit WebSockets und genau einer Instanz.

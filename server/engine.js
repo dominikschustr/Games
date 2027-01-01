@@ -274,7 +274,7 @@ export class Game {
     const w = WORLD_EVENTS[id];
     const text = ev.group ? `${w.text} ${GROUPS[ev.group].name}.` : w.text;
     this.emit('world', { icon: w.icon, title: w.name, text });
-    this.say(`${w.name} ${text}`);
+    this.say(`${w.name}${w.name.endsWith('!') ? '' : ':'} ${text}`);
   }
   finish() {
     const ranking = [...this.alive].sort((a, b) => this.netWorth(b) - this.netWorth(a));
