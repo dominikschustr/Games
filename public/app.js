@@ -354,7 +354,7 @@ function renderGame() {
   $('.players').innerHTML = game.players.map((p) => {
     const seat = room.seats.find((s) => s.id === p.id);
     const groups = Object.entries(GROUPS).map(([g, v]) => { const n = groupTiles(g).filter((i) => game.tiles[i].owner === p.id).length; return n ? `<i style="--g:${v.color}" title="${v.name}: ${n} von ${groupTiles(g).length}">${'<b></b>'.repeat(n)}</i>` : ''; }).join('');
-    const flags = [p.shield && 'VIP-Pass', p.stink && 'Inkasso', p.stuck && 'im Gefängnis', p.passes && 'Anwaltskarte'].filter(Boolean).join(', ');
+    const flags = [p.shield && 'eine Miete frei', p.stink && 'nächste Miete doppelt', p.stuck && 'im Gefängnis', p.passes && 'Anwaltskarte'].filter(Boolean).join(', ');
     const status = p.broke ? 'pleite' : !seat || !seat.online ? 'Autopilot' : `Vermögen ${fr(p.worth)}`;
     return `<li class="${p.id === game.cur && game.phase !== 'over' ? 'cur' : ''} ${p.broke ? 'broke' : ''}" data-player="${p.id}" style="--pc:${CHARACTERS[p.char].color}">${avatar(p.char)}
       <div><b>${esc(p.name)}${p.id === me ? ' <em>du</em>' : ''}</b><small>${status}${flags ? `, ${flags}` : ''}</small><span class="pips">${groups}</span></div>

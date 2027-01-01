@@ -130,6 +130,29 @@ test('Ereignisfelder: jedes hat einen eigenen Stapel, jede Karte läuft durch', 
   }
 });
 
+test('Besondere Karten: Platztausch, noch ein Wurf, Umverteilung, Topf', () => {
+  const g = mk(3, { classic: true }), [p, q, r] = g.players;
+  const play = (deck, title) => DECKS[deck].find((c) => c.title === title).run(g, p);
+  p.pos = 2; q.pos = 30; r.stuck = 2; r.pos = JAIL;
+  play('metro', 'Zwei Türen, zwei Züge');
+  assert.deepEqual([p.pos, q.pos, r.pos], [30, 2, JAIL]);
+  play('metro', 'Der Sitz ist noch warm'); assert.equal(g.turn.extra, 1);
+  q.money = 1500; r.money = 300; p.money = 1000;
+  play('juillet', 'Liberté, Égalité, Portemonnaie'); assert.deepEqual([p.money, q.money, r.money], [1000, 1400, 400]);
+  play('markt', 'Fremdes Familiensilber'); assert.deepEqual([p.money, q.money], [1060, 1340]);
+  r.money = 10; g.pot = 0;
+  play('markt', 'Die Drehorgel'); assert.deepEqual([p.money, q.money, r.money, g.pot], [1035, 1315, 0, 60]);
+  play('juillet', 'Spendenbox am falschen Tisch'); assert.deepEqual([p.money, g.pot], [1065, 30]);
+  play('mode', 'Buffet mit einer Olive'); assert.deepEqual([p.stink, q.stink], [false, true]);
+});
+
+test('Karten: keine doppelten Titel, kurz genug fürs Handy', () => {
+  const all = Object.values(DECKS).flat(), titles = all.map((c) => c.title);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const c of all) assert.ok(c.title.length <= 34 && c.text.length <= 105 && c.fx.length <= 46, c.title);
+  for (const d of Object.values(DECKS)) assert.ok(d.length >= 14);
+});
+
 test('Ereigniskarten schicken zu den richtigen Orten', () => {
   const g = mk(), p = g.players[0], at = (n) => TILES.findIndex((t) => t.name === n);
   const play = (deck, title, from) => { p.pos = from; DECKS[deck].find((c) => c.title === title).run(g, p); return TILES[p.pos].name; };

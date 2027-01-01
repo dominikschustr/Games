@@ -221,8 +221,8 @@ export class Game {
     if (TILES[i].type === 'trap') s.queue = QUEUE_START;
     if (p.shield) {
       p.shield = false;
-      this.emit('note', { text: `${p.name} zeigt den VIP-Pass. ${owner.name} bekommt nichts.` });
-      this.say(`${p.name} nutzt den VIP-Pass und spart ${r} €.`, p.id);
+      this.emit('note', { text: `${p.name} hat eine Miete frei. ${owner.name} bekommt nichts.` });
+      this.say(`${p.name} hat eine Miete frei und spart ${r} €.`, p.id);
       return;
     }
     this.emit('rent', { p: p.id, to: owner.id, amt: r, tile: i });
