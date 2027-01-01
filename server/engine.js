@@ -2,7 +2,7 @@
 import {
   TILES, GROUPS, METROS, JAIL, LEVELS, LEVEL_FACTOR, METRO_FARE, ITEMS, WORLD_EVENTS, groupTiles,
 } from '../shared/board.js';
-import { CARDS } from './cards.js';
+import { DECKS } from './cards.js';
 
 export const SALARY = 200;
 export const BAIL = 50;
@@ -42,7 +42,7 @@ export class Game {
     this.pot = 0;
     this.pigeon = null;
     this.event = null;
-    this.deck = [];
+    this.decks = {};
     this.winner = null;
     this.events = [];
     this.log = [];
@@ -243,16 +243,17 @@ export class Game {
   }
 
   drawCard(p) {
-    if (!this.deck.length) {
-      this.deck = CARDS.flatMap((c, i) => (this.classic && c.chaos ? [] : [i]));
-      for (let i = this.deck.length - 1; i > 0; i--) {
+    const t = TILES[p.pos], all = DECKS[t.deck], pile = (this.decks[t.deck] ??= []);
+    if (!pile.length) {
+      all.forEach((c, i) => { if (!(this.classic && c.chaos)) pile.push(i); });
+      for (let i = pile.length - 1; i > 0; i--) {
         const j = Math.floor(this.random() * (i + 1));
-        [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+        [pile[i], pile[j]] = [pile[j], pile[i]];
       }
     }
-    const c = CARDS[this.deck.pop()];
-    this.emit('card', { p: p.id, title: c.title, text: c.text });
-    this.say(`${p.name}: ${c.title}`, p.id);
+    const c = all[pile.pop()];
+    this.emit('card', { p: p.id, title: c.title, text: c.text, deck: t.deck, from: t.name, icon: t.icon });
+    this.say(`${p.name}, ${t.name}: ${c.title}`, p.id);
     c.run(this, p);
   }
 

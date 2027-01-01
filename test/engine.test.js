@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DECKS } from '../server/cards.js';
 import { Game, RuleError, SALARY } from '../server/engine.js';
 import { decide } from '../server/bot.js';
 import { TILES, JAIL, groupTiles, layout, STAGE, tallStage } from '../shared/board.js';
@@ -102,6 +103,37 @@ test('Seine-Boot bringt zum nächsten Wahrzeichen', () => {
   g.land(p);
   assert.equal(TILES[p.pos].name, 'Louvre');
   assert.equal(g.turn.buy, p.pos);
+});
+
+test('Ereignisfelder: jedes hat einen eigenen Stapel, jede Karte läuft durch', () => {
+  const fields = TILES.filter((t) => t.type === 'card');
+  assert.deepEqual(fields.map((t) => t.deck).sort(), Object.keys(DECKS).sort());
+  for (const t of fields) for (const classic of [true, false]) {
+    const want = DECKS[t.deck].filter((c) => !classic || !c.chaos).map((c) => c.title).sort(), seen = [];
+    const g = mk(2, { classic }), p = g.players[0];
+    for (const _ of want) {
+      const log = [], emit = g.emit;
+      g.emit = function (k, d) { if (k === 'card') log.push(d); return emit.call(this, k, d); };
+      p.pos = t.id; p.stuck = 0; p.money = 1200; g.turn.debt = null; g.turn.buy = null;
+      const land = g.land; g.land = () => {};
+      g.drawCard(p);
+      g.land = land; g.emit = emit;
+      seen.push(log[0].title);
+    }
+    assert.deepEqual(seen.sort(), want, t.name);
+  }
+});
+
+test('Ereigniskarten schicken zu den richtigen Orten', () => {
+  const g = mk(), p = g.players[0], at = (n) => TILES.findIndex((t) => t.name === n);
+  const play = (deck, title, from) => { p.pos = from; DECKS[deck].find((c) => c.title === title).run(g, p); return TILES[p.pos].name; };
+  g.land = () => {};
+  assert.equal(play('museum', 'Die Mona Lisa lächelt', at('Nacht der Museen')), 'Louvre');
+  assert.equal(play('juillet', 'Parade', at('14. Juli')), 'Champs-Élysées');
+  assert.equal(play('metro', 'Umsteigen, bitte', at('Métro-Chaos')), 'République');
+  const before = p.money;
+  assert.equal(play('mode', 'Shoppingtour', at('Fashion Week')), 'Galeries Lafayette');
+  assert.equal(p.money, before + 200);
 });
 
 test('Strafen füllen den Topf, der Park zahlt ihn aus', () => {

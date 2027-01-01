@@ -1,7 +1,7 @@
 import {
   TILES, GROUPS, CHARACTERS, ITEMS, LEVELS, LEVEL_FACTOR, METROS, METRO_FARE, WORLD_EVENTS, STAGE, tallStage, layout, groupTiles,
 } from '/shared/board.js';
-import { figure, avatar, icon, building, cityMap } from '/art.js';
+import { project, figure, avatar, icon, building, cityMap } from '/art.js';
 import { sfx, isMuted, toggleMute } from '/sound.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -98,7 +98,7 @@ async function animate(e) {
     case 'jump': shown[e.p] = e.to; placeTokens(); await wait(500); break;
     case 'jail': sfx.siren(); await showCard({ title: 'Verhaftet', text: `${p.name} sitzt jetzt in La Santé.` }, avatar(p.char) + `<b>${esc(p.name)}</b>`, 1900, 'arrest'); break;
     case 'money': floatMoney(e); if (mine) (e.amt > 0 ? sfx.coin : sfx.pay)(); await wait(120); break;
-    case 'card': sfx.card(); await showCard(e, avatar(p.char) + `<b>${esc(p.name)}</b>`, 2500); break;
+    case 'card': sfx.card(); await showCard(e, `${avatar(p.char)}<b>${esc(p.name)}</b><span class="from">${esc(e.from)}</span>`, 3000, `event ev-${e.deck}`); break;
     case 'world': sfx.world(); await showCard(e, '<b>Eilmeldung</b>', 2500, 'news'); break;
     case 'note': toast(e.text); await wait(700); break;
     case 'item': if (mine) { sfx.buy(); toast(`In deiner Tasche: ${ITEMS[e.item].name}. ${ITEMS[e.item].text}`); } break;
@@ -191,7 +191,7 @@ async function copyLink() {
 // ---------- Spielfeld ----------
 function tileHtml(t) {
   const style = t.group ? `--g:${GROUPS[t.group].color}` : '', short = t.short || t.name;
-  return `<button class="tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${icon(t.icon)}<span class="lot"></span><span class="nm">${esc(short)}</span><span class="pr"></span><span class="own"></span></button>`;
+  return `<button class="${t.deck ? `ev-${t.deck} ` : ''}tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${icon(t.icon)}<span class="lot"></span><span class="nm">${esc(short)}</span><span class="pr"></span><span class="own"></span></button>`;
 }
 
 function buildGame() {
@@ -250,7 +250,17 @@ function fit() {
   if (game) { placeTokens(); placePigeon(); }
 }
 
+/** Beschriftet auf dem Stadtplan den Ort unter dem Zeiger, sonst den des aktuellen Spielers. */
+function labelPlace(id) {
+  const el = $('.place');
+  if (!el) return;
+  const t = TILES[id ?? shown[game.cur]], at = t?.geo && project(t.geo);
+  el.textContent = at ? t.name : '';
+  $$('.mark').forEach((m) => m.classList.toggle('hover', !!at && m.dataset.mark === String(t.id)));
+  if (at) { el.setAttribute('x', Math.max(110, Math.min(820, at[0]))); el.setAttribute('y', at[1] + (game.tiles[t.id]?.level ? 38 : 34)); }
+}
 function placeTokens() {
+  labelPlace();
   const by = {};
   for (const p of game.players) {
     const el = $(`[data-token="${p.id}"]`);
@@ -550,6 +560,7 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Miete:</b> Wer bei anderen landet, zahlt. Mit der kompletten Gruppe gilt ohne Ausbau die doppelte Miete.</li>
   <li><b>Ausbauen:</b> Erst mit allen drei Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
   <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm, Louvre und Triumphbogen</b> kosten das Achtfache des Wurfs.</li>
+  <li><b>Ereignisfelder:</b> Métro-Chaos, Nacht der Museen, 14. Juli und Fashion Week haben je einen eigenen Kartenstapel.</li>
   <li><b>Seine-Boot:</b> Bringt dich direkt zum nächsten Wahrzeichen.</li>
   <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch wirst du verhaftet.</li>
   <li><b>Gefängnis:</b> Du kommst mit einem Pasch, 50 € Kaution oder einer Anwaltskarte raus, spätestens nach drei Versuchen. Miete kassierst du weiter. Wer nur auf dem Feld landet, ist zu Besuch.</li>
@@ -579,7 +590,7 @@ async function showCard(e, who, ms, cls = '') {
   $('.lifecard')?.remove();
   const el = document.createElement('div');
   el.className = `lifecard ${cls}`;
-  el.innerHTML = `<div class="who">${who}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>`;
+  el.innerHTML = `${e.icon ? `<div class="pic">${icon(e.icon)}</div>` : ''}<div class="who">${who}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>`;
   document.body.append(el);
   let skip; const clicked = new Promise((r) => { skip = r; });
   el.onclick = skip;
@@ -676,6 +687,7 @@ document.addEventListener('pointerover', (e) => {
   const id = e.target.closest?.('[data-tile]')?.dataset.tile;
   $$('.mark.hover').forEach((m) => m.classList.remove('hover'));
   if (id) $(`[data-mark="${id}"]`)?.classList.add('hover');
+  if (screen === 'game' && game) labelPlace(id);
 });
 // Hält die Verbindung und einen schlafenden Gratis-Server wach, solange jemand im Raum ist.
 setInterval(() => { if (me) send({ t: 'ping' }); }, 4 * 60_000);

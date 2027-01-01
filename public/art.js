@@ -45,6 +45,10 @@ const ART = {
   boat: '<path class="a" d="M3 28h42l-6 11H9z"/><path class="b" d="M9 28v-9h26l5 9z"/><path class="c" d="M14 21h4v5h-4zm7 0h4v5h-4zm7 0h4v5h-4z"/><path class="c" d="M31 19V6h2v13z"/><path class="w" d="m33 6 9 3.500-9 3.500zM6 30h36l-.800 1.500H7z"/><path class="lb" d="M2 43q5.500-4 11 0t11 0 11 0 11 0"/>',
   eiffel: '<path class="w" opacity=".25" d="M24 4 46 0v9z"/><path class="a" d="M23 2h2l1.500 15L30 28l8 16h-9q-1-8-5-8t-5 8h-9l8-16 3.500-11z"/><path class="c" d="M19.500 18h9v2.500h-9zM15.500 29h17v3h-17z"/><path class="lc" d="m21 21 7 7m-1-7-7 7M24 8v8" style="stroke-width:1.200"/><circle class="w" cx="24" cy="3" r="2"/><g class="w"><circle cx="24" cy="25" r="1"/><circle cx="16" cy="38" r="1"/><circle cx="32" cy="38" r="1"/></g>',
   pyramid: '<path class="c" d="M2 41V24h44v17z"/><path class="a" d="M24 7 5 41h19z"/><path class="b" d="M24 7v34h19z"/><path class="lc" d="M18 18h12M11.500 30h25M24 7v34M14 41l10-17 10 17M5 41l6.500-11M43 41l-6.500-11" style="stroke-width:1.300"/><path class="w" d="M21 41v-6h6v6z"/>',
+  subway: '<path class="a" d="M10 8q0-5 6-5h16q6 0 6 5v25q0 5-5 5H15q-5 0-5-5z"/><path class="c" d="M14 11h20v11H14z"/><path class="w" d="M18 5.500h12v3H18z"/><path class="b" d="M10 25h28v3H10z"/><circle class="w" cx="16" cy="32.500" r="2.400"/><circle class="w" cx="32" cy="32.500" r="2.400"/><path class="lb" d="m16 39-5 6m21-6 5 6M13 43h22"/>',
+  frame: '<path class="w" d="M6 4h36v40H6z"/><path class="c" d="M11 9h26v30H11z"/><path class="a" d="M14 39q0-11 10-11t10 11z"/><path class="c" d="M17 31V20a7 8 0 0 1 14 0v11z"/><path class="b" d="M16 31q-1-17 8-17t8 17l-3-2V20H19v9z"/><path class="w" d="M19.500 20a4.500 5 0 0 1 9 0v3a4.500 5.500 0 0 1-9 0z"/><path class="lc" style="stroke-width:1.300" d="M22 25.500q2.200 1.600 4.200-.400"/>',
+  firework: '<path class="la" style="stroke-width:2.600" d="M17 17V5m0 12V29m0-12H5m12 0h12M17 17 8.500 8.500M17 17l8.500 8.500M17 17l8.500-8.500M17 17l-8.500 8.500"/><path class="lw" d="M36 29v-7m0 7v7m0-7h-7m7 0h7m-7 0-5-5m5 5 5 5m-5-5 5-5m-5 5-5 5"/><circle class="b" cx="17" cy="17" r="3"/><circle class="b" cx="36" cy="29" r="2.200"/><path class="lb" d="M17 33q0 6-4 12m23-6q0 3-2 6"/>',
+  hanger: '<path class="lb" d="M24 13V10a4 4 0 1 0-4-4"/><path class="lb" d="M24 13 8 22h32z"/><path class="a" d="m16 17 4 1q4 4 8 0l4-1 3 10-5 2 7 15H11l7-15-5-2z"/><path class="w" d="M17.500 28h13l.500 3h-14z"/><path class="b" d="m22 34-4 10h3zm4 0 4 10h-3z"/>',
   card: '<rect class="c" x="15" y="6" width="25" height="34" rx="4" transform="rotate(10 27 23)"/><rect class="a" x="9" y="7" width="25" height="34" rx="4" transform="rotate(-7 21 24)"/><path class="w" d="m23 13-9 13h6l-2 10 10-14h-6z"/>',
   tag: '<path class="a" d="M3 15 7 5h34l4 10z"/><path class="b" d="M3 15h8.400v4a4.200 4.200 0 0 1-8.400 0zm16.800 0h8.400v4a4.200 4.200 0 0 1-8.400 0zm16.800 0H45v4a4.200 4.200 0 0 1-8.400 0z"/><path class="c" d="M11.400 15h8.400v4a4.200 4.200 0 0 1-8.400 0zm16.800 0h8.400v4a4.200 4.200 0 0 1-8.400 0zM6 25h3v18H6zm33 0h3v18h-3z"/><path class="a" d="M4 31h40v4H4z"/><circle class="w" cx="16" cy="28" r="3"/><path class="b" d="M22 23h6v8h-6z"/>',
   jail: '<path class="c" d="M4 43V15h40v28z"/><path class="a" d="M2 10h9v7H2zm35 0h9v7h-9zM4 15h40v5H4zM4 39h40v5H4z"/><path class="w" d="M14 22h20v17H14z"/><circle class="c" cx="24" cy="28" r="4"/><path class="c" d="M16 39q0-7 8-7t8 7z"/><path class="lb" d="M14 21v19M19 21v19M24 21v19M29 21v19M34 21v19"/>',
@@ -95,8 +99,8 @@ const line = (p, close) => {
   return `${d}L${p.at(-1).map((v) => v.toFixed(1))}${close ? 'Z' : ''}`;
 };
 const straight = (s) => `M${pts(s).map((p) => p.map((v) => v.toFixed(1))).join('L')}`;
-const CITY = '.256,.836 .253,.848 .258,.862 .275,.876 .285,.888 .305,.897 .330,.901 .360,.901 .387,.900 .397,.884 .409,.876 .414,.860 .414,.846 .405,.830 .388,.824 .365,.817 .344,.816 .325,.820 .300,.828 .277,.833 .256,.836';
-const SEINE = '.440,.806 .410,.818 .388,.828 .375,.838 .365,.845 .357,.851 .345,.8565 .333,.8595 .320,.8635 .301,.864 .291,.8605 .286,.8555 .275,.8465 .268,.839 .250,.832 .234,.828 .224,.836 .221,.850 .224,.864 .238,.878 .256,.893 .275,.908';
+const CITY = '.3520,.9015 .3845,.9021 .3956,.8982 .4001,.8838 .4094,.8803 .4136,.8724 .4163,.8487 .4115,.8339 .4160,.8339 .4160,.8248 .4100,.8252 .4022,.8296 .3633,.8161 .3559,.8159 .3524,.8186 .3444,.8156 .3395,.8164 .3319,.8170 .3325,.8182 .2922,.8271 .2791,.8325 .2728,.8279 .2678,.8278 .2673,.8315 .2699,.8330 .2681,.8344 .2551,.8348 .2517,.8388 .2525,.8455 .2242,.8535 .2243,.8557 .2307,.8681 .2409,.8723 .2457,.8765 .2548,.8741 .2585,.8804 .2799,.8786 .2810,.8830 .2856,.8866 .3204,.9008 .3520,.9015';
+const SEINE = '.4174,.7997 .4093,.8105 .4076,.8174 .3874,.8277 .3751,.8380 .3656,.8454 .3565,.8504 .3453,.8571 .3329,.8594 .3198,.8633 .3011,.8635 .2918,.8600 .2862,.8554 .2751,.8465 .2680,.8390 .2627,.8337 .2526,.8263 .2395,.8227 .2303,.8242 .2261,.8296 .2229,.8380 .2255,.8480 .2244,.8562 .2278,.8639 .2341,.8709 .2421,.8770 .2511,.8843 .2578,.8901 .2672,.8968 .2787,.9005 .2936,.9067 .3059,.9117';
 const ROADS = [
   '.295,.8738 .321,.8656 .369,.853 .396,.848', '.347,.858 .357,.880', '.345,.853 .332,.822', '.3245,.870 .339,.8715 .355,.869 .3638,.8675 .369,.853',
   '.333,.873 .370,.884 .390,.893', '.295,.8738 .309,.879 .327,.8835 .349,.8835 .370,.882 .377,.872 .390,.863 .396,.848 .376,.838 .356,.831 .332,.834 .321,.842 .308,.847 .289,.854 .295,.8738',
@@ -108,13 +112,13 @@ const spots = TILES.filter((t) => t.geo).map((t) => ({ id: t.id, p: project(t.ge
 
 export function cityMap({ marks = false } = {}) {
   return `<svg class="map" viewBox="0 0 930 666" preserveAspectRatio="xMidYMid ${marks ? 'meet' : 'slice'}" aria-hidden="true">
-    <path class="city" d="${line(pts(CITY), true)}"/>
+    <path class="city" d="${straight(CITY)}Z"/>
     <g class="minor">${Array.from({ length: 24 }, (_, i) => `<path d="M${-60 + i * 48} 0l${i % 2 ? 120 : -70} 666M0 ${i * 30}l930 ${i % 3 ? 46 : -60}"/>`).join('')}</g>
     <g class="roads">${ROADS.map((r) => `<path d="${straight(r)}"/>`).join('')}</g>
     <g class="traffic">${ROADS.map((r, i) => `<path class="t${i % 3}" d="${straight(r)}"/>`).join('')}</g>
     <path class="seine" d="${line(pts(SEINE))}"/><path class="glint" d="${line(pts(SEINE))}"/>
     <path class="isle" d="${straight('.3405,.8572 .352,.8523 .358,.8508')}"/>
-    <path class="ring" d="${line(pts(CITY), true)}"/><path class="ringcars" d="${line(pts(CITY), true)}"/>
-    ${marks ? spots.map((s) => `<g class="mark" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})"><circle class="halo" r="20"/><circle class="dot" r="6"/><g class="house"></g></g>`).join('') : ''}
+    <path class="ring" d="${straight(CITY)}Z"/><path class="ringcars" d="${straight(CITY)}Z"/>
+    ${marks ? spots.map((s) => `<g class="mark" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})"><circle class="halo" r="20"/><circle class="dot" r="6"/><g class="house"></g></g>`).join('') + '<text class="place" text-anchor="middle"></text>' : ''}
   </svg>`;
 }

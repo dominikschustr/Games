@@ -28,7 +28,7 @@ Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegen
 - **Tauben** setzen sich jede Runde auf ein Feld; dort gibt es keine Miete.
 - **Métro**: auf jeder Station einmal umsteigen.
 - **Wahrzeichen**: Die Schlange wächst, wer landet, zahlt alles.
-- **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt, **C'est la vie**-Karten.
+- **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt.
 - Verbindung weg? Neu laden genügt. Nach 20 Sekunden übernimmt der Autopilot, bis du zurück bist.
 
 ## Aufbau
@@ -37,7 +37,7 @@ Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegen
 | --- | --- |
 | `shared/board.js` | Felder, Preise, Figuren, Gegenstände, Brettform |
 | `server/engine.js` | Spielregeln, ohne Netzwerk |
-| `server/cards.js` | Ereigniskarten: hier neue Karten ergänzen |
+| `server/cards.js` | Ereigniskarten, ein Stapel je Feld (Métro-Chaos, Nacht der Museen, 14. Juli, Fashion Week): hier neue Karten ergänzen |
 | `server/bot.js` | Computergegner und Autopilot |
 | `server/room.js`, `server/index.js` | Räume, Verbindungen, Webserver |
 | `public/` | Oberfläche, Zeichnungen, Stadtplan, Geräusche |
@@ -60,3 +60,5 @@ etwa eine Minute. Solange jemand im Raum ist, bleibt er wach.
 
 Andere Anbieter: Das `Dockerfile` läuft überall, wo WebSockets erlaubt sind.
 Wichtig: nur **eine** Instanz, weil die Räume im Arbeitsspeicher liegen.
+
+Stadtgrenze im Stadtplan: geo.api.gouv.fr (Etalab). Verlauf der Seine: © OpenStreetMap-Mitwirkende (ODbL).
