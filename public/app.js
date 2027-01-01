@@ -269,7 +269,7 @@ function labelPlace(id) {
   const t = TILES[id ?? shown[game.cur]], at = t?.geo && project(t.geo);
   el.textContent = at ? t.name : '';
   $$('.mark').forEach((m) => m.classList.toggle('hover', !!at && m.dataset.mark === String(t.id)));
-  if (at) { el.setAttribute('x', Math.max(110, Math.min(820, at[0]))); el.setAttribute('y', at[1] + (game.tiles[t.id]?.level ? 38 : 34)); }
+  if (at) { const half = el.getComputedTextLength() / 2 + 14; el.setAttribute('x', Math.max(half, Math.min(930 - half, at[0]))); el.setAttribute('y', at[1] + (game.tiles[t.id]?.level ? 38 : 34)); }
 }
 function placeTokens() {
   labelPlace();
