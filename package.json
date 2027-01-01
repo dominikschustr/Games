@@ -1,0 +1,20 @@
+{
+  "name": "pleite-in-paris",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mehrspieler-Brettspiel im Browser: kaufen, ausbauen, pleitegehen - in Paris.",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource-variable/familjen-grotesk": "^6.0.3",
+    "@fontsource/bagel-fat-one": "^6.0.1",
+    "ws": "^8.23.4"
+  }
+}
