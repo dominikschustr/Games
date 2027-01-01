@@ -106,7 +106,16 @@ async function animate(e) {
     case 'note': toast(e.text); await wait(700); break;
     case 'item': if (mine) { sfx.buy(); toast(`In deiner Tasche: ${ITEMS[e.item].name}. ${ITEMS[e.item].text}`); } break;
     case 'use': toast(`${p.name}: ${ITEMS[e.item].name}`); break;
-    case 'buy': sfx.buy(); flash(e.tile); break;
+    case 'buy': {
+      sfx.buy();
+      $(`[data-tile="${e.tile}"].tile`).style.setProperty('--pc', CHARACTERS[p.char].color);
+      flash(e.tile);
+      const note = toast('');
+      note.classList.add('bought'); note.style.setProperty('--pc', CHARACTERS[p.char].color);
+      note.innerHTML = `${avatar(p.char)}<span><b>${esc(p.id === me ? 'Du' : p.name)}</b> ${p.id === me ? 'kaufst' : 'kauft'} <b>${esc(TILES[e.tile].name)}</b></span>`;
+      await wait(700);
+      break;
+    }
     case 'build': sfx.buy(); flash(e.tile); break;
     case 'pigeon': game.pigeon = e.to; sfx.coo(); placePigeon(); await wait(500); break;
     case 'bid': sfx.bid(); break;
@@ -321,6 +330,8 @@ function renderGame() {
     el.classList.toggle('hot', game.event?.id === 'fashion' && game.event.group === t.group);
     el.style.setProperty('--pc', o ? CHARACTERS[o.char].color : 'transparent');
     $('.own', el).innerHTML = o ? figure(o.char) : '';
+    el.title = o ? `${t.name} gehört ${o.id === me ? 'dir' : o.name}` : '';
+    el.setAttribute('aria-label', o ? el.title : t.name);
     $('.pr', el).innerHTML = t.type === 'card' ? 'Ereignis' : t.type === 'park' ? (game.pot ? `${game.pot} €` : '') : !t.price ? '' : s.pawned ? 'verpfändet' : !o ? `${t.price} €` : `${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : `${s.rent} €`}`;
     const mark = $(`[data-mark="${t.id}"]`);
     if (mark) { mark.classList.toggle('on', !!o && !s.pawned); mark.style.setProperty('--pc', o ? CHARACTERS[o.char].color : ''); mark.classList.toggle('built', s.level > 0); }
@@ -620,6 +631,7 @@ function toast(text) {
   $('#toasts').append(el);
   while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
   setTimeout(() => el.remove(), 4200);
+  return el;
 }
 async function showCard(e, who, ms, cls = '') {
   $('.lifecard')?.remove();

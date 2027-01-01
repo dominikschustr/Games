@@ -258,3 +258,16 @@ label.pcard { cursor: pointer; } label.pcard:hover:not(.no) { outline: 1.5px sol
 .family .ico { width: 26px; height: 26px; flex: none; } .family b { flex: 1; font-weight: 620; } .family span { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: .88rem; } .family .ava { width: 22px; height: 22px; }
 .famline { border-left: 7px solid var(--g); padding-left: 9px; text-align: left; font-size: .88rem; color: var(--soft); justify-self: center; } .famline b { color: var(--text); }
 .set { border-left: 7px solid var(--g); border-radius: 8px; background: color-mix(in srgb, var(--g) 9%, var(--panel)); padding: 8px 8px 8px 10px; } .set h3 { display: flex; justify-content: space-between; padding: 0 6px 3px; } .set h3 span { color: var(--soft); font-weight: 600; } .set .muted { margin: 2px 6px 3px; }
+
+/* ---------- Wem gehört was: gekaufte Felder tragen ganz die Farbe des Besitzers, freie bleiben dunkel ---------- */
+.tile.prop:not(.owned), .tile.trap:not(.owned), .tile.metro:not(.owned) { background: var(--panel); }
+.tile.owned { background: linear-gradient(165deg, color-mix(in srgb, var(--pc) 64%, #0a1122), color-mix(in srgb, var(--pc) 40%, #0a1122)); box-shadow: inset 0 0 0 3.5px var(--pc); text-shadow: 0 1px 2px rgb(0 0 0 / .65); }
+.tile.prop.owned::after { box-shadow: inset 0 0 0 3.5px var(--pc); }
+.tile.prop.owned::before { box-shadow: 0 0 0 2px #0a1122; }
+.game:not(.tall) .tile .own { width: 31px; height: 31px; top: 5px; right: 5px; box-shadow: 0 0 0 2px #0a1122; } .game:not(.tall) .tile.owned .pr { top: 39px; background: #0a1122cc; border-radius: 5px; padding: 2px 4px; right: 5px; } .game:not(.tall) .tile.trap.owned:is(.s0, .s2) .pr { top: 53px; }
+.tall .tile.owned, .tall .tile.prop.owned::after { box-shadow: inset 0 0 0 2.5px var(--pc); } .tall .tile .own { box-shadow: 0 0 0 1.5px #0a1122; }
+.tile.flash { animation: claim 1.6s; z-index: 5; } @keyframes claim { 0%, 40%, 80% { background: var(--pc, var(--light)); outline: 4px solid var(--light); } 20%, 60% { outline: 4px solid transparent; } }
+.players li { border-left: 7px solid var(--pc); } .tall .players li { border-left-width: 5px; }
+.toast.bought { display: flex; align-items: center; gap: 10px; background: #0a1122; color: var(--text); border: 3px solid var(--pc); font-size: 1.05rem; } .toast.bought .ava { width: 34px; height: 34px; }
+.game:not(.tall) .tile:is(.s1, .s3) .own { width: 25px; height: 25px; top: 4px; } .game:not(.tall) .tile.owned:is(.s1, .s3) .pr { top: 31px; font-size: 12.5px; padding: 1px 4px; }
+body:has(.game.tall) #toasts:has(.bought) { top: 192px; } body:has(.game.tall) .toast.bought { font-size: .92rem; padding: 7px 12px; } body:has(.game.tall) .toast.bought .ava { width: 26px; height: 26px; }

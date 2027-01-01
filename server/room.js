@@ -221,7 +221,7 @@ export class Room {
       if (e.k === 'move') this.pause += e.path.length * 170;
       if (e.k === 'jump') this.pause += 600;
       if (e.k === 'card' || e.k === 'world') this.pause += e.k === 'card' ? 3800 : 2600;
-      if (e.k === 'note') this.pause += 800;
+      if (e.k === 'note' || e.k === 'buy') this.pause += 800;
     }
     if (events.length) this.nextAct = Math.max(this.nextAct, Date.now() + this.pause);
     const seats = this.seats.map((s) => ({ id: s.id, name: s.name, char: s.char, bot: s.bot, online: s.bot || !!s.ws }));
