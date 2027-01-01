@@ -21,7 +21,7 @@ test('Handeln geht auch, wenn man nicht am Zug ist; Gegenangebot ersetzt das alt
 });
 
 test('Computergegner bietet für den fehlenden Ort, aber nicht jede Runde', () => {
-  const g = mk(), [x, y, z] = groupTiles('szene');
+  const g = mk(), [x, y, z] = groupTiles('genuss');
   g.tiles[x].owner = g.tiles[y].owner = 'b'; g.tiles[z].owner = 'a';
   g.idx = 1; g.phase = 'end';
   // Ausbau abwarten: klassisch braucht es die ganze Gruppe, also folgt direkt das Angebot

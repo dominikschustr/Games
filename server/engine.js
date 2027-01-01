@@ -66,6 +66,7 @@ export class Game {
     p.money += amt;
     this.emit('money', { p: p.id, amt });
   }
+  ownsGroup(pid, g) { return groupTiles(g).every((i) => this.tiles[i].owner === pid); }
   ownedInGroup(pid, g) { return groupTiles(g).filter((i) => this.tiles[i].owner === pid).length; }
   ownedTiles(pid) { return this.tiles.flatMap((t, i) => (t.owner === pid ? [i] : [])); }
   upgradeCost(i) { return Math.round(TILES[i].upgrade * (this.event?.id === 'sale' ? 0.5 : 1)); }
@@ -92,7 +93,7 @@ export class Game {
     else if (t.type === 'trap') r = this.classic ? TRAP_FACTOR * (this.turn.dice ? this.turn.dice[0] + this.turn.dice[1] : 7) : s.queue;
     else {
       r = t.base * LEVEL_FACTOR[s.level];
-      if (s.level === 0 && this.ownedInGroup(s.owner, t.group) === 3) r *= 2;
+      if (s.level === 0 && this.ownsGroup(s.owner, t.group)) r *= 2;
       if (this.event?.id === 'fashion' && this.event.group === t.group) r *= 2;
     }
     if (this.event?.id === 'cap') r = Math.ceil(r / 2);
@@ -353,7 +354,7 @@ export class Game {
     this.tiles[i].owner = p.id;
     this.emit('buy', { p: p.id, tile: i });
     const g = TILES[i].group;
-    if (g && this.ownedInGroup(p.id, g) === 3) {
+    if (g && this.ownsGroup(p.id, g)) {
       this.emit('note', { text: `${p.name} gehört jetzt komplett: ${GROUPS[g].name}!` });
     }
   }
@@ -373,7 +374,7 @@ export class Game {
   buildable(pid, i) {
     const t = TILES[i], s = this.tiles[i];
     if (t.type !== 'prop' || s.owner !== pid || s.pawned || s.level >= 4) return false;
-    if (!this.classic) return this.ownedInGroup(pid, t.group) >= (s.level < 2 ? 2 : 3);
+    if (!this.classic) return s.level < 2 ? this.ownedInGroup(pid, t.group) >= 2 : this.ownsGroup(pid, t.group);
     // Klassisch: ganzes Viertel, nichts verpfändet, gleichmäßig bauen
     return groupTiles(t.group).every((j) => this.tiles[j].owner === pid && !this.tiles[j].pawned && this.tiles[j].level >= s.level);
   }

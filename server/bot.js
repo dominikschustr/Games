@@ -44,7 +44,7 @@ function propose(g, p) {
   if (!p.bot || g.round - (p.offeredIn ?? -9) < 4) return null;
   for (const i of g.ownedTiles(p.id)) {
     const group = TILES[i].group;
-    if (!group || g.ownedInGroup(p.id, group) !== 2) continue;
+    if (!group || g.ownedInGroup(p.id, group) !== groupTiles(group).length - 1) continue;
     const want = groupTiles(group).find((j) => g.tiles[j].owner !== p.id), owner = g.tiles[want].owner;
     const money = Math.ceil(worth(g, owner, want) * 1.5 / 10) * 10;
     if (owner && g.tradable(owner, want) && p.money > money + 100) {

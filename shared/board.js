@@ -16,7 +16,7 @@ export const GROUPS = {
 // geo: [Länge, Breite] für den Stadtplan in der Brettmitte
 const P = (name, arr, group, price, icon, geo, quip) => ({
   type: 'prop', name, arr, group, price, icon, geo,
-  short: { 'Canal Saint-Martin': 'Canal St-Martin', 'Fondation Louis Vuitton': 'Louis Vuitton', 'Centre Pompidou': 'Pompidou', 'Tour Montparnasse': 'Montpar\u00adnasse', 'Bibliothèque nationale': 'Biblio\u00adthèque' }[name],
+  short: { 'Fondation Louis Vuitton': 'Louis Vuitton', 'Centre Pompidou': 'Pompidou', 'Tour Montparnasse': 'Montpar\u00adnasse', 'Bibliothèque nationale': 'Biblio\u00adthèque' }[name],
   base: Math.round(price * 0.14),
   upgrade: Math.round(price * 0.5 / 10) * 10,
   quip,
@@ -24,48 +24,47 @@ const P = (name, arr, group, price, icon, geo, quip) => ({
 const M = (name, geo) => ({ type: 'metro', name, price: 150, icon: 'metro', geo, quip: 'Täglich Tausende Fahrgäste. Alle zahlen.' });
 const E = (deck, name, icon, quip, short) => ({ type: 'card', deck, name, short, icon, quip });
 
+// Start unten rechts, dann im Uhrzeigersinn. Jede zehnte Stelle ist eine Ecke.
 export const TILES = [
   { type: 'start', name: 'Gare du Nord', geo: [2.3553, 48.8811], icon: 'train', quip: 'Jede Durchfahrt bringt 200 €.' },
   P('Belleville', '20e', 'szene', 60, 'spray', [2.3769, 48.8721], 'Street-Art, Dachterrassen, steigende Mieten.'),
   E('metro', 'Métro-Chaos', 'subway', 'Streik, Kontrolle oder falscher Ausgang? Zieh eine Karte.'),
-  P('Canal Saint-Martin', '10e', 'szene', 70, 'bridge', [2.365, 48.8735], 'Im Sommer sitzt hier die halbe Stadt am Wasser.'),
   P('Père Lachaise', '20e', 'szene', 80, 'tree', [2.395, 48.86], 'Die ruhigste Adresse im Osten.'),
+  { type: 'ticket', name: 'Falschparker', short: 'Falsch\u00adparker', icon: 'receipt', quip: '10 % deines Bargelds, mindestens 40 €.' },
   M('République', [2.3638, 48.8675]),
   P('Rue Mouffetard', '5e', 'genuss', 90, 'cheese', [2.3495, 48.842], 'Käse, Crêpes, noch mehr Käse.'),
-  P('Rue des Rosiers', '4e', 'genuss', 100, 'pita', [2.3595, 48.8572], 'Für die Falafel steht man hier gern an.'),
   { type: 'market', name: 'Flohmarkt', icon: 'tag', quip: 'Ein guter Fund ist immer drin.' },
+  P('Rue des Rosiers', '4e', 'genuss', 100, 'pita', [2.3595, 48.8572], 'Für die Falafel steht man hier gern an.'),
   P("Marché d'Aligre", '12e', 'genuss', 110, 'fruit', [2.378, 48.849], 'Obst, Gemüse und laute Verkäufer.'),
-  { type: 'trap', name: 'Eiffelturm', price: 180, icon: 'eiffel', geo: [2.2945, 48.858], quip: '330 Meter Stahl. Und er gehört vielleicht bald dir.' },
+  { type: 'jail', name: 'Gefängnis La Santé', geo: [2.3397, 48.8339], short: 'Gefängnis', icon: 'jail', quip: 'Wer hier nur landet, ist zu Besuch. Wer verhaftet wird, sitzt ein.' },
   P('Pigalle', '9e', 'nacht', 120, 'moon', [2.3374, 48.8822], 'Macht erst auf, wenn andere schlafen.'),
-  { type: 'park', name: 'Jardin du Luxembourg', geo: [2.3372, 48.8469], short: 'Jardin', icon: 'park', quip: 'Alle Strafen und Gebühren landen hier im Topf. Wer hier landet, bekommt ihn.' },
+  { type: 'trap', name: 'Eiffelturm', price: 180, icon: 'eiffel', geo: [2.2945, 48.858], quip: '330 Meter Stahl. Und er gehört vielleicht bald dir.' },
   P('Moulin Rouge', '18e', 'nacht', 130, 'mill', [2.3323, 48.8842], 'Jeden Abend ausverkauft, seit 1889 im Geschäft.'),
   P('Sacré-Cœur', '18e', 'nacht', 140, 'dome', [2.3431, 48.8868], 'Der beste Blick über deinen Besitz.'),
   M('Châtelet', [2.347, 48.8575]),
   P('Panthéon', '5e', 'kultur', 160, 'columns', [2.346, 48.846], 'Große Namen, dicke Mauern.'),
-  E('museum', 'Nacht der Museen', 'frame', 'Heute Nacht hat alles offen. Zieh eine Karte.', 'Nacht der Museen'),
+  E('museum', 'Nacht der Museen', 'frame', 'Heute Nacht hat alles offen. Zieh eine Karte.', 'Museumsnacht'),
   P('Centre Pompidou', '4e', 'kultur', 170, 'grid', [2.3525, 48.861], 'Die Rohre gehören nach außen. Absicht.'),
   P("Musée d'Orsay", '7e', 'kultur', 190, 'clock', [2.3266, 48.8597], 'Früher Bahnhof, heute Goldgrube.'),
-  { type: 'boat', name: 'Seine-Boot', icon: 'boat', quip: 'Leinen los. Das Boot bringt dich zum nächsten Wahrzeichen.' },
-  { type: 'jail', name: 'Gefängnis La Santé', geo: [2.3397, 48.8339], short: 'Gefängnis', icon: 'jail', quip: 'Wer hier nur landet, ist zu Besuch. Wer verhaftet wird, sitzt ein.' },
+  { type: 'park', name: 'Jardin du Luxembourg', geo: [2.3372, 48.8469], short: 'Jardin', icon: 'park', quip: 'Alle Strafen und Gebühren landen hier im Topf. Wer hier landet, bekommt ihn.' },
   P('Accor Arena', '12e', 'arena', 200, 'ticket2', [2.3786, 48.8386], 'Konzerte, Finals, volle Ränge.'),
+  E('juillet', '14. Juli', 'firework', 'Parade, Ball und Feuerwerk zum Nationalfeiertag. Zieh eine Karte.'),
   P('Roland-Garros', '16e', 'arena', 220, 'ball', [2.2492, 48.8472], 'Roter Sand, teure Plätze.'),
   P('Parc des Princes', '16e', 'arena', 230, 'stadium', [2.2531, 48.8414], 'Das Stadion von Paris Saint-Germain.'),
   M('Bastille', [2.369, 48.853]),
-  { type: 'trap', name: 'Louvre', price: 180, icon: 'pyramid', geo: [2.3359, 48.861], quip: 'Das meistbesuchte Museum der Welt.' },
   P('Notre-Dame', '4e', 'macht', 250, 'towers', [2.35, 48.8527], 'Nach dem Brand schöner als zuvor.'),
-  E('juillet', '14. Juli', 'firework', 'Parade, Ball und Feuerwerk zum Nationalfeiertag. Zieh eine Karte.'),
   P('Palais Garnier', '9e', 'macht', 270, 'note', [2.3317, 48.8719], 'Gold, Marmor und ein Kronleuchter.'),
+  { type: 'trap', name: 'Louvre', price: 180, icon: 'pyramid', geo: [2.3359, 48.861], quip: 'Das meistbesuchte Museum der Welt.' },
   P('Élysée-Palast', '8e', 'macht', 290, 'flag', [2.3166, 48.8705], 'Der Präsident wohnt ab jetzt zur Miete.'),
+  { type: 'police', name: 'Razzia', icon: 'police', quip: 'Die Polizei nimmt dich mit. Direkt ins Gefängnis.' },
   P('Tour Montparnasse', '15e', 'skyline', 300, 'skyscraper', [2.322, 48.8421], 'Der beste Blick auf Paris, weil man den Turm selbst nicht sieht.'),
   P('Bibliothèque nationale', '13e', 'skyline', 310, 'books', [2.3758, 48.8335], 'Vier Türme wie aufgeklappte Bücher.'),
-  { type: 'police', name: 'Razzia', icon: 'police', quip: 'Die Polizei nimmt dich mit. Direkt ins Gefängnis.' },
+  { type: 'boat', name: 'Seine-Boot', icon: 'boat', quip: 'Leinen los. Das Boot bringt dich zum nächsten Wahrzeichen.' },
   P('La Défense', null, 'skyline', 330, 'arche', [2.2358, 48.8928], 'Glas, Stahl und sehr wichtige Meetings.'),
-  { type: 'trap', name: 'Triumphbogen', short: 'Triumph\u00adbogen', price: 180, icon: 'arc', geo: [2.295, 48.8738], quip: 'Zwölf Straßen treffen sich hier. Und alle hupen.' },
-  P('Galeries Lafayette', '9e', 'luxus', 350, 'bag', [2.3322, 48.8733], 'Zehn Etagen unter einer Glaskuppel.'),
   M('Concorde', [2.321, 48.8656]),
   E('mode', 'Fashion Week', 'hanger', 'Ganz Paris ist ein Laufsteg. Zieh eine Karte.'),
   P('Fondation Louis Vuitton', '16e', 'luxus', 370, 'sails', [2.2633, 48.8766], 'Zwölf Segel aus Glas im Bois de Boulogne.'),
-  { type: 'ticket', name: 'Falschparker', short: 'Falsch\u00adparker', icon: 'receipt', quip: '10 % deines Bargelds, mindestens 40 €.' },
+  { type: 'trap', name: 'Triumphbogen', short: 'Triumph\u00adbogen', price: 180, icon: 'arc', geo: [2.295, 48.8738], quip: 'Zwölf Straßen treffen sich hier. Und alle hupen.' },
   P('Champs-Élysées', '8e', 'luxus', 400, 'avenue', [2.3075, 48.8697], 'Die teuerste Adresse auf dem Brett.'),
 ].map((t, id) => ({ id, ...t }));
 
@@ -116,16 +115,23 @@ export const WORLD_EVENTS = {
   tourists:{ name: 'Hochsaison',         text: 'Die Schlangen an allen Wahrzeichen explodieren.' },
 };
 
-// Brettform: 42 Felder am Rand eines Rasters, am Rechner 13 x 10, am Handy hochkant 8 x 15.
+// Brettform: 40 Felder, vier große Ecken und neun Felder je Seite.
+// cw/ch: Ecke, ew: Breite der Felder oben und unten, eh: Höhe der Felder links und rechts.
 // lx/ly ist der Platz der Figuren innen neben dem Feld.
-export const STAGE = { w: 1300, h: 860, cols: 13, rows: 10, tw: 97, th: 83, inX: 78, inY: 69 };
-export const tallStage = (w, h) => ({ w, h, cols: 8, rows: 15, tw: w / 8 - 2, th: h / 15 - 2, inX: w / 16 + 12, inY: h / 30 + 12 });
-export function layout({ w, h, cols, rows, inX, inY } = STAGE) {
-  const C = cols - 1, R = rows - 1;
+const GAP = 3;
+const stage = (w, h, cw, ch, pad) => ({ w, h, cw, ch, ew: (w - 2 * cw) / 9, eh: (h - 2 * ch) / 9, pad });
+export const STAGE = stage(1060, 860, 120, 106, 27);
+export const tallStage = (w, h) => stage(w, h, Math.round(w * 0.158), Math.round(Math.max(60, Math.min(112, h * 0.135))), 15);
+export function layout(g = STAGE) {
+  const { w, h, cw, ch, ew, eh, pad } = g;
+  // k-tes Feld einer Seite (0 = Ecke am Anfang), Abstand der Mitte von dieser Ecke
+  const along = (k, corner, step) => (k === 0 ? corner / 2 : corner + (k - 0.5) * step);
   return TILES.map((_, i) => {
-    const [c, r] = i < C ? [i, 0] : i < C + R ? [C, i - C] : i < 2 * C + R ? [2 * C + R - i, R] : [0, 2 * (C + R) - i];
-    const x = (c + 0.5) * w / cols, y = (r + 0.5) * h / rows;
-    const nx = c === 0 ? -1 : c === C ? 1 : 0, ny = r === 0 ? -1 : r === R ? 1 : 0;
-    return { x, y, nx, ny, lx: x - nx * inX, ly: y - ny * inY };
+    const side = Math.floor(i / 10), k = i % 10, corner = k === 0;
+    const a = side % 2 ? along(k, ch, eh) : along(k, cw, ew);
+    const [x, y] = [[w - a, h - ch / 2], [cw / 2, h - a], [a, ch / 2], [w - cw / 2, a]][side];
+    const tw = (corner || side % 2 ? cw : ew) - GAP, th = (corner || side % 2 === 0 ? ch : eh) - GAP;
+    const nx = corner ? [1, -1, -1, 1][side] : [0, -1, 0, 1][side], ny = corner ? [1, 1, -1, -1][side] : [1, 0, -1, 0][side];
+    return { x, y, tw, th, nx, ny, corner, side, lx: x - nx * (tw / 2 + pad), ly: y - ny * (th / 2 + pad) };
   });
 }

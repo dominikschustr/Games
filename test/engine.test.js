@@ -16,12 +16,21 @@ const dice = (g, ...v) => { g.die = () => v.shift(); };
 const own = (g, pid, ...ids) => ids.forEach((i) => { g.tiles[i].owner = pid; });
 const broken = (fn) => assert.throws(fn, RuleError);
 
-test('Brett: 42 Felder, die sich nicht überlappen', () => {
-  assert.equal(TILES.length, 42);
+test('Brett: Ecken klassisch, Lauf im Uhrzeigersinn ab unten rechts', () => {
+  assert.deepEqual([0, 10, 20, 30].map((i) => TILES[i].type), ['start', 'jail', 'park', 'police']);
+  for (const g of [STAGE, tallStage(375, 540)]) {
+    const p = layout(g), right = (i) => p[i].x > g.w / 2, low = (i) => p[i].y > g.h / 2;
+    assert.deepEqual([0, 10, 20, 30].map((i) => [right(i), low(i)]), [[true, true], [false, true], [false, false], [true, false]]);
+    assert.ok(p[1].x < p[0].x && p[11].y < p[10].y && p[21].x > p[20].x && p[31].y > p[30].y);
+  }
+});
+
+test('Brett: 40 Felder, die sich nicht überlappen', () => {
+  assert.equal(TILES.length, 40);
   for (const g of [STAGE, tallStage(375, 600)]) {
     const p = layout(g);
-    for (let i = 0; i < 42; i++) for (let j = i + 1; j < 42; j++) {
-      assert.ok(Math.abs(p[i].x - p[j].x) >= g.tw || Math.abs(p[i].y - p[j].y) >= g.th, `${i}/${j}`);
+    for (let i = 0; i < 40; i++) for (let j = i + 1; j < 40; j++) {
+      assert.ok(Math.abs(p[i].x - p[j].x) >= (p[i].tw + p[j].tw) / 2 || Math.abs(p[i].y - p[j].y) >= (p[i].th + p[j].th) / 2, `${i}/${j}`);
     }
   }
 });
@@ -33,12 +42,12 @@ test('Kaufen, Miete zahlen, doppelte Miete im ganzen Viertel', () => {
   assert.equal(g.phase, 'buy');
   g.act('p0', { type: 'buy' });
   assert.equal(g.tiles[3].owner, 'p0');
-  assert.equal(g.players[0].money, 1200 - 70);
+  assert.equal(g.players[0].money, 1200 - TILES[3].price);
   g.act('p0', { type: 'end' });
   dice(g, 2, 1);
   g.act('p1', { type: 'roll' });
   assert.equal(g.players[1].money, 1200 - TILES[3].base);
-  own(g, 'p0', 1, 4);
+  own(g, 'p0', 1);
   assert.equal(g.rent(3), TILES[3].base * 2);
 });
 
@@ -101,7 +110,7 @@ test('Seine-Boot bringt zum nächsten Wahrzeichen', () => {
   const g = mk(), p = g.players[0];
   p.pos = TILES.findIndex((t) => t.type === 'boat');
   g.land(p);
-  assert.equal(TILES[p.pos].name, 'Louvre');
+  assert.equal(TILES[p.pos].name, 'Triumphbogen');
   assert.equal(g.turn.buy, p.pos);
 });
 
@@ -131,9 +140,7 @@ test('Ereigniskarten schicken zu den richtigen Orten', () => {
   assert.equal(play('museum', 'Die Mona Lisa lächelt', at('Nacht der Museen')), 'Louvre');
   assert.equal(play('juillet', 'Parade', at('14. Juli')), 'Champs-Élysées');
   assert.equal(play('metro', 'Umsteigen, bitte', at('Métro-Chaos')), 'République');
-  const before = p.money;
-  assert.equal(play('mode', 'Shoppingtour', at('Fashion Week')), 'Galeries Lafayette');
-  assert.equal(p.money, before + 200);
+  assert.equal(play('mode', 'Einladung zur Schau', at('Fashion Week')), 'Fondation Louis Vuitton');
 });
 
 test('Strafen füllen den Topf, der Park zahlt ihn aus', () => {
@@ -146,7 +153,7 @@ test('Strafen füllen den Topf, der Park zahlt ihn aus', () => {
 
 test('Gehalt beim Überqueren des Bahnhofs', () => {
   const g = mk();
-  g.players[0].pos = 40;
+  g.players[0].pos = 38;
   dice(g, 1, 2);
   g.act('p0', { type: 'roll' });
   assert.equal(g.players[0].money, 1200 + SALARY);
@@ -154,7 +161,7 @@ test('Gehalt beim Überqueren des Bahnhofs', () => {
 
 test('Ausbau: zwei Karten für Stufe 2, alle drei für mehr', () => {
   const g = mk();
-  const [a, b, c] = groupTiles('szene');
+  const [a, b, c] = groupTiles('genuss');
   own(g, 'p0', a);
   broken(() => g.act('p0', { type: 'build', tile: a }));
   own(g, 'p0', b);
@@ -169,19 +176,19 @@ test('Ausbau: zwei Karten für Stufe 2, alle drei für mehr', () => {
 test('Schulden: Verpfänden bezahlt automatisch, sonst Pleite und Erbe', () => {
   const g = mk(3);
   const p = g.players[0];
-  own(g, 'p1', 41); own(g, 'p0', 39);
-  p.pos = 39; p.money = 10;
+  own(g, 'p1', 39); own(g, 'p0', 37);
+  p.pos = 37; p.money = 10;
   g.walk(p, 2); g.advance();
   assert.equal(g.phase, 'debt');
   broken(() => g.act('p0', { type: 'end' }));
-  g.act('p0', { type: 'pawn', tile: 39 });
+  g.act('p0', { type: 'pawn', tile: 37 });
   assert.equal(g.phase, 'end');
-  assert.equal(p.money, 10 + 185 - TILES[41].base);
-  g.phase = 'roll'; p.money = 0; p.pos = 39;
+  assert.equal(p.money, 10 + 185 - TILES[39].base);
+  g.phase = 'roll'; p.money = 0; p.pos = 37;
   g.walk(p, 2); g.advance();
   g.act('p0', { type: 'bankrupt' });
   assert.equal(p.broke, true);
-  assert.equal(g.tiles[39].owner, 'p1');
+  assert.equal(g.tiles[37].owner, 'p1');
   assert.equal(g.cur.id, 'p1');
 });
 
@@ -205,16 +212,16 @@ test('Auktion: Höchstgebot gewinnt', () => {
 
 test('Handel tauscht Geld und Karten, ungültige Angebote scheitern', () => {
   const g = mk();
-  own(g, 'p0', 1); own(g, 'p1', 7);
+  own(g, 'p0', 1); own(g, 'p1', 8);
   const offer = (give, get) => g.act('p0', { type: 'offer', to: 'p1', give, get });
   broken(() => offer({ money: -50, tiles: [] }, { money: 0, tiles: [] }));
-  broken(() => offer({ money: 0, tiles: [7] }, { money: 0, tiles: [] }));
+  broken(() => offer({ money: 0, tiles: [8] }, { money: 0, tiles: [] }));
   broken(() => offer({ money: 9999, tiles: [] }, { money: 0, tiles: [] }));
-  offer({ money: 100, tiles: [1] }, { money: 0, tiles: [7, 7] });
+  offer({ money: 100, tiles: [1] }, { money: 0, tiles: [8, 8] });
   const id = g.trades[0].id;
   broken(() => g.act('p0', { type: 'accept', id }));
   g.act('p1', { type: 'accept', id });
-  assert.deepEqual([g.tiles[1].owner, g.tiles[7].owner], ['p1', 'p0']);
+  assert.deepEqual([g.tiles[1].owner, g.tiles[8].owner], ['p1', 'p0']);
   assert.deepEqual(g.players.map((p) => p.money), [1100, 1300]);
 });
 
@@ -238,7 +245,7 @@ test('Gegenstände der Mitspieler bleiben geheim', () => {
 
 test('Klassisch: ganzes Viertel nötig, gleichmäßig bauen und abreißen', () => {
   const g = mk(2, { classic: true });
-  const [a, b, c] = groupTiles('szene'), act = (type, tile) => g.act('p0', { type, tile });
+  const [a, b, c] = groupTiles('genuss'), act = (type, tile) => g.act('p0', { type, tile });
   own(g, 'p0', a, b);
   broken(() => act('build', a));
   own(g, 'p0', c);
@@ -250,18 +257,32 @@ test('Klassisch: ganzes Viertel nötig, gleichmäßig bauen und abreißen', () =
   act('sell', a);
 });
 
+test('Zweiergruppen: erste und letzte Gruppe sind mit zwei Orten komplett', () => {
+  for (const group of ['szene', 'luxus']) {
+    const g = mk(2, { classic: true }), ids = groupTiles(group), [a, b] = ids;
+    assert.equal(ids.length, 2);
+    own(g, 'p0', a);
+    broken(() => g.act('p0', { type: 'build', tile: a }));
+    assert.equal(g.rent(a), TILES[a].base);
+    own(g, 'p0', b);
+    assert.equal(g.rent(a), TILES[a].base * 2);
+    for (const i of [a, b, a, b, a, b, a, b]) { g.players[0].money = 2000; g.act('p0', { type: 'build', tile: i }); }
+    assert.deepEqual([g.tiles[a].level, g.tiles[b].level], [4, 4]);
+  }
+});
+
 test('Klassisch: keine Taube, Ereignisse, Gegenstände oder Umstiege', () => {
   const g = mk(2, { classic: true, rounds: 0 });
   own(g, 'p1', 1);
   for (let i = 0; i < 12; i++) g.newRound();
   assert.deepEqual([g.pigeon, g.event], [null, null]);
   const p = g.players[0];
-  p.pos = 8; g.land(p);
+  p.pos = 7; g.land(p);
   assert.deepEqual([p.items.length, p.money], [0, 1250]);
   p.pos = 5; g.land(p);
   assert.equal(g.turn.metro, false);
-  own(g, 'p1', 10); g.turn.dice = [3, 4];
-  assert.equal(g.rent(10), 56);
+  own(g, 'p1', 12); g.turn.dice = [3, 4];
+  assert.equal(g.rent(12), 56);
 });
 
 test('400 komplette Partien laufen ohne Fehler bis zum Ende', () => {

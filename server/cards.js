@@ -57,7 +57,7 @@ export const DECKS = {
     { title: 'Erste Reihe', text: 'Jemand kauft dir deinen Platz an der Laufbahn ab. 140 €.', run: gain(140) },
     { title: 'Entdeckt!', text: 'Du läufst spontan die Schau. 100 € Gage.', run: gain(100) },
     { title: 'Neues Outfit', text: 'Es ist ein Müllsack, aber von einem Designer. 130 €.', run: lose(130, 'Designer-Müllsack') },
-    { title: 'Shoppingtour', text: 'Alle wollen in die Galeries Lafayette. Geh mit.', run: to('Galeries Lafayette') },
+    { title: 'Einladung zur Schau', text: 'Sie läuft in der Fondation Louis Vuitton. Geh direkt dorthin.', run: to('Fondation Louis Vuitton') },
     { title: 'Absatz gebrochen', text: 'Kopfsteinpflaster gewinnt immer. 3 Felder zurück.', run: (g, p) => g.walk(p, -3) },
     { title: 'Aftershow-Party', text: 'Die Rechnung geht an dich. Jeder Mitspieler bekommt 25 €.', run: treat(25) },
     { title: 'Gefälschte Handtaschen', text: 'Der Kofferraum war voll davon. Ab ins Gefängnis.', run: jail },

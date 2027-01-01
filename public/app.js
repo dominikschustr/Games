@@ -236,19 +236,26 @@ function fit() {
   geo = tall ? tallStage(W, H) : STAGE;
   pos = layout(geo);
   const k = tall ? 1 : Math.min(W / geo.w, H / geo.h);
-  s.style.cssText = `width:${geo.w}px;height:${geo.h}px;transform:scale(${k});--tw:${geo.tw}px;--th:${geo.th}px;--fs:${Math.max(8.5, Math.min(16, geo.tw * 0.2, tall && geo.th >= 47 ? geo.th * 0.2 : 99))}px`;
-  s.classList.toggle('flat', tall && geo.th < 47);
-  s.classList.toggle('tiny', tall && geo.th < 37);
+  const fs = tall ? Math.max(8.6, Math.min(15, geo.cw * 0.155, geo.eh * 0.24)) : 14;
+  s.style.cssText = `width:${geo.w}px;height:${geo.h}px;transform:scale(${k});--fs:${fs}px`;
   b.style.width = `${geo.w * k}px`;
   b.style.height = `${geo.h * k}px`;
-  const gx = geo.w / geo.cols + 2, gy = geo.h / geo.rows + 2;
-  $('.view').style.inset = `${gy}px ${gx}px`;
-  for (const t of TILES) { const e = $(`[data-tile="${t.id}"].tile`); e.style.left = `${pos[t.id].x - geo.tw / 2}px`; e.style.top = `${pos[t.id].y - geo.th / 2}px`; }
+  $('.view').style.inset = `${geo.ch + 2}px ${geo.cw + 2}px`;
+  for (const t of TILES) {
+    const e = $(`[data-tile="${t.id}"].tile`), q = pos[t.id];
+    e.style.left = `${q.x - q.tw / 2}px`; e.style.top = `${q.y - q.th / 2}px`;
+    e.style.setProperty('--tw', `${q.tw}px`); e.style.setProperty('--th', `${q.th}px`);
+    e.classList.toggle('corner', q.corner);
+    e.classList.toggle('slim', tall && !q.corner && q.side % 2 === 0);
+    e.classList.toggle('flat', tall && !q.corner && q.side % 2 === 1 && q.th < 50);
+  }
   const a = $('.actions'), r = w.getBoundingClientRect();
+  $('.game').style.setProperty('--hx', `${geo.cw + 12}px`);
+  $('.game').style.setProperty('--hb', `${geo.ch + 30}px`);
   a.style.left = `${r.left + W / 2}px`;
-  a.style.top = `${r.top + H * (tall ? 0.645 : innerHeight < 520 ? 0.5 : 0.7)}px`;
-  a.style.width = tall ? `${(W * 6) / 8 - 56}px` : '';
-  $('.game').style.setProperty('--ht', `${r.top + geo.th + 32}px`);
+  a.style.top = `${r.top + (tall ? H - geo.ch - 32 : H * (innerHeight < 520 ? 0.5 : 0.7))}px`;
+  a.style.width = tall ? `${W - 2 * geo.cw - 2 * 30}px` : '';
+  $('.game').style.setProperty('--ht', `${r.top + geo.ch + 28}px`);
   if (game) { placeTokens(); placePigeon(); }
 }
 
@@ -331,7 +338,7 @@ function renderGame() {
   $('.banner').innerHTML = ev ? `<b>${ev.name}</b> ${game.event.group ? `${ev.text} ${GROUPS[game.event.group].name}` : ev.text}` : '';
   $('.players').innerHTML = game.players.map((p) => {
     const seat = room.seats.find((s) => s.id === p.id);
-    const groups = Object.entries(GROUPS).map(([g, v]) => { const n = groupTiles(g).filter((i) => game.tiles[i].owner === p.id).length; return n ? `<i style="--g:${v.color}" title="${v.name}: ${n} von 3">${'<b></b>'.repeat(n)}</i>` : ''; }).join('');
+    const groups = Object.entries(GROUPS).map(([g, v]) => { const n = groupTiles(g).filter((i) => game.tiles[i].owner === p.id).length; return n ? `<i style="--g:${v.color}" title="${v.name}: ${n} von ${groupTiles(g).length}">${'<b></b>'.repeat(n)}</i>` : ''; }).join('');
     const flags = [p.shield && 'VIP-Pass', p.stink && 'Inkasso', p.stuck && 'im Gefängnis', p.passes && 'Anwaltskarte'].filter(Boolean).join(', ');
     const status = p.broke ? 'pleite' : !seat || !seat.online ? 'Autopilot' : `Vermögen ${fr(p.worth)}`;
     return `<li class="${p.id === game.cur && game.phase !== 'over' ? 'cur' : ''} ${p.broke ? 'broke' : ''}" data-player="${p.id}" style="--pc:${CHARACTERS[p.char].color}">${avatar(p.char)}
@@ -483,9 +490,9 @@ function tradeNotes(other, give, get) {
   for (const [k, g] of Object.entries(GROUPS)) {
     const ids = groupTiles(k), count = (pid, minus, plus) => ids.filter((i) => plus.includes(i) || (game.tiles[i].owner === pid && !minus.includes(i))).length;
     const before = (pid) => ids.filter((i) => game.tiles[i].owner === pid).length;
-    if (count(me, give.tiles, get.tiles) === 3 && before(me) < 3) notes.push(['good', `Dir gehört danach die ganze Gruppe „${g.name}“. Du kannst dort bauen.`]);
-    if (count(other.id, get.tiles, give.tiles) === 3 && before(other.id) < 3) notes.push(['bad', `${other.name} gehört danach die ganze Gruppe „${g.name}“.`]);
-    if (before(me) === 3 && count(me, give.tiles, get.tiles) < 3) notes.push(['bad', `Du brichst deine ganze Gruppe „${g.name}“ auf.`]);
+    if (count(me, give.tiles, get.tiles) === ids.length && before(me) < ids.length) notes.push(['good', `Dir gehört danach die ganze Gruppe „${g.name}“. Du kannst dort bauen.`]);
+    if (count(other.id, get.tiles, give.tiles) === ids.length && before(other.id) < ids.length) notes.push(['bad', `${other.name} gehört danach die ganze Gruppe „${g.name}“.`]);
+    if (before(me) === ids.length && count(me, give.tiles, get.tiles) < ids.length) notes.push(['bad', `Du brichst deine ganze Gruppe „${g.name}“ auf.`]);
   }
   return notes.map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('');
 }
@@ -512,7 +519,7 @@ function openTrade(to = null, pre = null, counter = null) {
       <div class="cash"><label for="m-${k}">Geld</label><input id="m-${k}" type="number" inputmode="numeric" min="0" max="${p.money}" value="${sel.money}" name="${k}Money"><span class="quick">${[50, 100, 500].map((n) => `<button type="button" data-plus="${n}" data-side="${k}">+${n}</button>`).join('')}<button type="button" data-plus="0" data-side="${k}">0</button></span><small>${k === 'give' ? 'Du hast' : `${esc(p.name)} hat`} ${fr(p.money)}</small></div>
       ${own.length ? `<div class="pcards">${own.map((t) => {
     const ok = game.tiles[t.id].tradable, n = t.group ? groupTiles(t.group).filter((i) => game.tiles[i].owner === p.id).length : 0;
-    return `<label class="pcard ${ok ? '' : 'no'}" style="--g:${tileColor(t.id)}"><input type="checkbox" name="${k}" value="${t.id}" ${ok ? '' : 'disabled'} ${ok && sel.tiles.includes(t.id) ? 'checked' : ''}>${icon(t.icon)}<b>${esc(t.name)}</b><small>${ok ? fr(t.price) : 'Gruppe bebaut'}${ok && n ? `<i>${n} von 3</i>` : ''}</small></label>`;
+    return `<label class="pcard ${ok ? '' : 'no'}" style="--g:${tileColor(t.id)}"><input type="checkbox" name="${k}" value="${t.id}" ${ok ? '' : 'disabled'} ${ok && sel.tiles.includes(t.id) ? 'checked' : ''}>${icon(t.icon)}<b>${esc(t.name)}</b><small>${ok ? fr(t.price) : 'Gruppe bebaut'}${ok && n ? `<i>${n} von ${groupTiles(t.group).length}</i>` : ''}</small></label>`;
   }).join('')}</div>` : `<p class="muted">${k === 'give' ? 'Du besitzt' : `${esc(p.name)} besitzt`} noch keine Orte.</p>`}</fieldset>`;
   };
   openDialog(`<h2>${counter ? 'Gegenangebot an' : 'Handel mit'} ${esc(b.name)}</h2>
@@ -560,7 +567,7 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Ziel:</b> Nach der letzten Runde gewinnt das größte Vermögen. Oder du bist vorher als Einziger nicht pleite.</li>
   <li><b>Kaufen:</b> Landest du auf einem freien Feld, kannst du es kaufen. Sonst wird es je nach Einstellung versteigert.</li>
   <li><b>Miete:</b> Wer bei anderen landet, zahlt. Mit der kompletten Gruppe gilt ohne Ausbau die doppelte Miete.</li>
-  <li><b>Ausbauen:</b> Erst mit allen drei Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
+  <li><b>Ausbauen:</b> Erst mit allen Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
   <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm, Louvre und Triumphbogen</b> kosten das Achtfache des Wurfs.</li>
   <li><b>Ereignisfelder:</b> Métro-Chaos, Nacht der Museen, 14. Juli und Fashion Week haben je einen eigenen Kartenstapel.</li>
   <li><b>Seine-Boot:</b> Bringt dich direkt zum nächsten Wahrzeichen.</li>
@@ -571,7 +578,7 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Klamm?</b> Verpfände Orte, verkauf Ausbauten oder handle.</li>
   <li><b>Handel:</b> Geht jederzeit, auch wenn du nicht dran bist. Nur während einer Auktion nicht.</li></ul>` : `<h2>Regeln</h2><ul class="rules">
   <li><b>Ziel:</b> Nach der letzten Runde gewinnt das größte Vermögen. Oder du bist vorher als Einziger nicht pleite.</li>
-  <li><b>Ausbauen:</b> Mit zwei Orten einer Gruppe baust du Kiosk und Café, mit allen dreien Rooftop-Bar und Grandhotel.</li>
+  <li><b>Ausbauen:</b> Mit zwei Orten einer Gruppe baust du Kiosk und Café, mit der ganzen Gruppe Rooftop-Bar und Grandhotel.</li>
   <li><b>Métro:</b> Auf einer Station darfst du einmal umsteigen.</li>
   <li><b>Wahrzeichen:</b> Die Schlange wächst mit jedem, der vorbeiläuft. Wer dort landet, zahlt sie komplett.</li>
   <li><b>Tauben:</b> Wo sie sitzen, gibt es keine Miete. Der Besitzer kann sie für 30 € vertreiben.</li>
