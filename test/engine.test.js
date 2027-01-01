@@ -8,7 +8,7 @@ import { TILES, JAIL, groupTiles, layout, STAGE, tallStage } from '../shared/boa
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const mk = (n = 2, settings = {}, seed = 1) => {
   const clock = { t: 0 };
-  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'krone', bot: i > 0 })), { classic: false, money: 1200, ...settings }, { random: rng(seed), now: () => clock.t });
+  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'koenig', bot: i > 0 })), { classic: false, money: 1200, ...settings }, { random: rng(seed), now: () => clock.t });
   g.clock = clock;
   return g;
 };

@@ -5,8 +5,8 @@ import { Room } from '../server/room.js';
 const fake = () => ({ out: [], send(s) { this.out.push(JSON.parse(s)); }, close() {}, last(t) { return this.out.filter((m) => m.t === t).at(-1); } });
 const setup = () => {
   const r = new Room('abcde'), a = fake(), b = fake();
-  r.join(a, { name: 'A', char: 'krone' });
-  r.join(b, { name: 'A', char: 'krone' });
+  r.join(a, { name: 'A', char: 'koenig' });
+  r.join(b, { name: 'A', char: 'koenig' });
   return { r, a, b };
 };
 

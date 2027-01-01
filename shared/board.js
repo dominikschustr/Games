@@ -85,14 +85,18 @@ export const LEVELS = [
 export const METRO_FARE = [0, 25, 60, 120, 220];
 
 export const CHARACTERS = {
-  krone:   { name: 'Krone',     color: '#f5bd3d' },
-  blitz:   { name: 'Blitz',     color: '#ff6a45' },
-  diamant: { name: 'Diamant',   color: '#3cc3f0' },
-  stern:   { name: 'Stern',     color: '#f0559b' },
-  ball:    { name: 'Ball',      color: '#4ecb71' },
-  brille:  { name: 'Brille',    color: '#a67bff' },
-  anker:   { name: 'Anker',     color: '#d8dee9' },
-  flamme:  { name: 'Flamme',    color: '#d99a6c' },
+  koenig:       { name: 'Sonnenkönig',         color: '#f5bd3d' },
+  phantom:      { name: 'Phantom der Oper',    color: '#ece4d4' },
+  rabe:         { name: 'Rabe von Montmartre', color: '#3cc3f0' },
+  diva:         { name: 'Laufsteg-Diva',       color: '#ff7ab8' },
+  skelett:      { name: 'Katakomben-Skelett',  color: '#4ecb71' },
+  dieb:         { name: 'Meisterdieb',         color: '#9b82ff' },
+  koch:         { name: 'Sternekoch',          color: '#ff8a3c' },
+  musketier:    { name: 'Musketier',           color: '#4f86ff' },
+  mime:         { name: 'Pantomime',           color: '#ee4358' },
+  dj:           { name: 'Club-DJ',             color: '#cf5cf2' },
+  stuermer:     { name: 'Stürmerstar',         color: '#bfe04a' },
+  wasserspeier: { name: 'Wasserspeier',        color: '#93a7c4' },
 };
 
 export const ITEMS = {

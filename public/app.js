@@ -17,7 +17,7 @@ let geo = STAGE, pos = layout(), tall = false;
 let ws, me = null, room = null, game = null, chat = [], screen = '', unread = 0;
 let tab = 'own', queue = [], playing = false, retry = 0, left = false;
 const saved = localStorage.getItem('pip-char');
-let myChar = (Object.hasOwn(CHARACTERS, saved || '') && saved) || Object.keys(CHARACTERS)[Math.floor(Math.random() * 8)];
+let myChar = (Object.hasOwn(CHARACTERS, saved || '') && saved) || Object.keys(CHARACTERS)[Math.floor(Math.random() * Object.keys(CHARACTERS).length)];
 const shown = {};          // Figurenposition, wie sie gerade auf dem Brett steht
 const codeFromUrl = () => (location.pathname.match(/^\/r\/([a-z0-9]{5})$/i) || [])[1]?.toLowerCase();
 const tokenKey = (c) => `pip-token-${c}`;
@@ -107,7 +107,7 @@ async function animate(e) {
     case 'build': sfx.buy(); flash(e.tile); break;
     case 'pigeon': game.pigeon = e.to; sfx.coo(); placePigeon(); await wait(500); break;
     case 'bid': sfx.bid(); break;
-    case 'offer': if (e.to === me) { sfx.turn(); toast(`${p.name} hat ein Angebot für dich.`); } break;
+    case 'offer': if (e.to === me) { sfx.turn(); if (dialogRoot.innerHTML) toast(`${p.name} hat ein Angebot für dich.`); } break;
     case 'deal': sfx.coin(); break;
     case 'broke': sfx.sad(); await showCard({ title: `${p.name} ist pleite`, text: 'Der Besitz wird neu verteilt.' }, avatar(p.char), 2300, 'news'); break;
     case 'turn': if (mine) { sfx.turn(); document.title = 'Du bist dran! Pleite in Paris'; } else document.title = 'Pleite in Paris'; break;
@@ -127,7 +127,7 @@ function renderHome() {
       <form class="panel join">
         <label for="name">Dein Name</label>
         <input id="name" maxlength="16" autocomplete="nickname" required value="${esc(localStorage.getItem('pip-name') || '')}" placeholder="z. B. Amélie">
-        <fieldset><legend>Dein Spielstein</legend><div class="chars">${charButtons()}</div></fieldset>
+        <fieldset><legend>Deine Figur: <span class="char-name">${CHARACTERS[myChar].name}</span></legend><div class="chars">${charButtons()}</div></fieldset>
         ${code ? `<button class="btn big">Raum ${esc(code.toUpperCase())} beitreten</button><button type="button" class="btn ghost" data-new>Lieber eigenen Raum öffnen</button>`
     : `<button class="btn big">Neuen Raum öffnen</button>
         <div class="or"><input id="code" maxlength="5" placeholder="Raumcode" aria-label="Raumcode" autocapitalize="none" autocomplete="off"><button type="button" class="btn ghost" data-join>Beitreten</button></div>`}
@@ -148,6 +148,7 @@ function renderHome() {
     const b = e.target.closest('[data-char]'); if (!b) return;
     pickChar(b.dataset.char);
     $$('.chars button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('.char-name').textContent = CHARACTERS[myChar].name;
   };
 }
 const pickChar = (c) => { myChar = c; localStorage.setItem('pip-char', c); };
@@ -168,7 +169,7 @@ function renderLobby() {
           <h2>Wer spielt mit?</h2>
           <ul class="seats">${room.seats.map((p) => `<li class="${p.online ? '' : 'off'}">${avatar(p.char)}<span><b>${esc(p.name)}</b><small>${p.bot ? 'Computergegner' : p.id === room.host ? 'Gastgeber' : p.online ? 'bereit' : 'offline'}</small></span>${host && p.id !== me ? `<button class="x" data-kick="${p.id}" aria-label="${esc(p.name)} entfernen">×</button>` : ''}</li>`).join('')}</ul>
           ${host && room.seats.length < 8 ? '<button class="btn ghost" data-bot>Computergegner dazu</button>' : ''}
-          <h3>Dein Spielstein</h3><div class="chars">${charButtons(mine?.char, room.seats.filter((x) => x.id !== me).map((x) => x.char))}</div>
+          <h3>Deine Figur: <span class="char-name">${CHARACTERS[mine?.char]?.name || ''}</span></h3><div class="chars">${charButtons(mine?.char, room.seats.filter((x) => x.id !== me).map((x) => x.char))}</div>
         </section>
         <section class="panel">
           <h2>Freunde einladen</h2>
@@ -247,6 +248,7 @@ function fit() {
   a.style.left = `${r.left + W / 2}px`;
   a.style.top = `${r.top + H * (tall ? 0.645 : innerHeight < 520 ? 0.5 : 0.7)}px`;
   a.style.width = tall ? `${(W * 6) / 8 - 56}px` : '';
+  $('.game').style.setProperty('--ht', `${r.top + geo.th + 32}px`);
   if (game) { placeTokens(); placePigeon(); }
 }
 
@@ -549,9 +551,9 @@ function renderOffers() {
   if (!inc || dialogRoot.innerHTML || game.phase === 'auction') return;
   const from = byId(inc.from);
   const side = (s, k, title) => `<section class="offer-side ${k}"><h3>${title}</h3>${s.money ? `<p class="bigcash">${fr(s.money)}</p>` : ''}${s.tiles.length ? `<div class="pcards">${s.tiles.map((i) => `<div class="pcard" style="--g:${tileColor(i)}">${icon(TILES[i].icon)}<b>${esc(TILES[i].name)}</b><small>${fr(TILES[i].price)}</small></div>`).join('')}</div>` : ''}${!s.money && !s.tiles.length ? '<p class="muted">Nichts</p>' : ''}</section>`;
-  openDialog(`<h2>${esc(from.name)} macht dir ein Angebot</h2><div class="cols">${side(inc.get, 'give', 'Du gibst')}${side(inc.give, 'get', 'Du bekommst')}</div>
+  openDialog(`<h2>${esc(from.name)} macht dir ein Angebot</h2><div class="cols two">${side(inc.get, 'give', 'Du gibst')}${side(inc.give, 'get', 'Du bekommst')}</div>
     <ul class="notes">${tradeNotes(from, inc.get, inc.give)}</ul>
-    <div class="row"><button class="btn big" data-trade-yes="${inc.id}">Annehmen</button><button class="btn ghost" data-counter="${inc.id}">Gegenangebot</button><button class="btn ghost" data-trade-no="${inc.id}">Ablehnen</button></div>`, 'wide trade');
+    <div class="row offer-acts"><button class="btn big" data-trade-yes="${inc.id}">Annehmen</button><button class="btn ghost" data-counter="${inc.id}">Gegenangebot</button><button class="btn ghost" data-trade-no="${inc.id}">Ablehnen</button></div>`, 'wide trade');
   dialogRoot.dataset.offer = inc.id;
 }
 const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul class="rules">
@@ -682,6 +684,11 @@ document.addEventListener('keydown', (e) => {
   }
 });
 addEventListener('resize', () => fit());
+// Bildschirmtastatur am Handy: Chat und Dialoge rücken darüber statt dahinter.
+window.visualViewport?.addEventListener('resize', () => {
+  const v = window.visualViewport, kb = v.scale > 1.01 ? 0 : Math.max(0, innerHeight - v.height);
+  document.documentElement.style.setProperty('--kb', `${kb > 80 ? kb : 0}px`);
+});
 // Feld und Punkt auf dem Stadtplan gehören zusammen
 document.addEventListener('pointerover', (e) => {
   const id = e.target.closest?.('[data-tile]')?.dataset.tile;
