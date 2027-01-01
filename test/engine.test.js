@@ -16,12 +16,12 @@ const dice = (g, ...v) => { g.die = () => v.shift(); };
 const own = (g, pid, ...ids) => ids.forEach((i) => { g.tiles[i].owner = pid; });
 const broken = (fn) => assert.throws(fn, RuleError);
 
-test('Brett: Ecken klassisch, Lauf im Uhrzeigersinn ab unten rechts', () => {
+test('Brett: Ecken klassisch, Lauf im Uhrzeigersinn ab oben links', () => {
   assert.deepEqual([0, 10, 20, 30].map((i) => TILES[i].type), ['start', 'jail', 'park', 'police']);
   for (const g of [STAGE, tallStage(375, 540)]) {
     const p = layout(g), right = (i) => p[i].x > g.w / 2, low = (i) => p[i].y > g.h / 2;
-    assert.deepEqual([0, 10, 20, 30].map((i) => [right(i), low(i)]), [[true, true], [false, true], [false, false], [true, false]]);
-    assert.ok(p[1].x < p[0].x && p[11].y < p[10].y && p[21].x > p[20].x && p[31].y > p[30].y);
+    assert.deepEqual([0, 10, 20, 30].map((i) => [right(i), low(i)]), [[false, false], [true, false], [true, true], [false, true]]);
+    assert.ok(p[1].x > p[0].x && p[11].y > p[10].y && p[21].x < p[20].x && p[31].y < p[30].y);
   }
 });
 

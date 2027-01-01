@@ -24,7 +24,7 @@ const P = (name, arr, group, price, icon, geo, quip) => ({
 const M = (name, geo) => ({ type: 'metro', name, price: 150, icon: 'metro', geo, quip: 'Täglich Tausende Fahrgäste. Alle zahlen.' });
 const E = (deck, name, icon, quip, short) => ({ type: 'card', deck, name, short, icon, quip });
 
-// Start unten rechts, dann im Uhrzeigersinn. Jede zehnte Stelle ist eine Ecke.
+// Start oben links, dann im Uhrzeigersinn. Jede zehnte Stelle ist eine Ecke.
 export const TILES = [
   { type: 'start', name: 'Gare du Nord', geo: [2.3553, 48.8811], icon: 'train', quip: 'Jede Durchfahrt bringt 200 €.' },
   P('Belleville', '20e', 'szene', 60, 'spray', [2.3769, 48.8721], 'Street-Art, Dachterrassen, steigende Mieten.'),
@@ -129,9 +129,9 @@ export function layout(g = STAGE) {
   return TILES.map((_, i) => {
     const side = Math.floor(i / 10), k = i % 10, corner = k === 0;
     const a = side % 2 ? along(k, ch, eh) : along(k, cw, ew);
-    const [x, y] = [[w - a, h - ch / 2], [cw / 2, h - a], [a, ch / 2], [w - cw / 2, a]][side];
+    const [x, y] = [[a, ch / 2], [w - cw / 2, a], [w - a, h - ch / 2], [cw / 2, h - a]][side];
     const tw = (corner || side % 2 ? cw : ew) - GAP, th = (corner || side % 2 === 0 ? ch : eh) - GAP;
-    const nx = corner ? [1, -1, -1, 1][side] : [0, -1, 0, 1][side], ny = corner ? [1, 1, -1, -1][side] : [1, 0, -1, 0][side];
+    const nx = corner ? [-1, 1, 1, -1][side] : [0, 1, 0, -1][side], ny = corner ? [-1, -1, 1, 1][side] : [-1, 0, 1, 0][side];
     return { x, y, tw, th, nx, ny, corner, side, lx: x - nx * (tw / 2 + pad), ly: y - ny * (th / 2 + pad) };
   });
 }
