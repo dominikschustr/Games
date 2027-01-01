@@ -46,9 +46,9 @@ h3 { font-size: .9rem; font-weight: 650; margin: 20px 0 8px; }
 .ring { fill: none; stroke: #3d5382; stroke-width: 5; }
 /* Verkehr: gestrichelte Linien, die fließen */
 .traffic, .ringcars { fill: none; stroke: #ffd57d; stroke-width: 2; stroke-linecap: round; } .traffic { opacity: .75; }
-.traffic path { stroke-dasharray: .1 15; animation: drive 2.6s linear infinite; } .traffic .t1 { stroke-dasharray: .1 23; animation-duration: 4.4s; animation-direction: reverse; stroke: #ff8b7e; } .traffic .t2 { stroke-dasharray: .1 19; animation-duration: 3.4s; }
-.ringcars { stroke-dasharray: .1 11 .1 19; animation: drive 2.2s linear infinite; } @keyframes drive { to { stroke-dashoffset: -180; } }
-.glint { fill: none; stroke: #7fd0f5; stroke-width: 2; stroke-linecap: round; opacity: .5; stroke-dasharray: 10 60; animation: flow 14s linear infinite; } @keyframes flow { to { stroke-dashoffset: 280; } }
+.traffic path { stroke-dasharray: .1 15; } .traffic .t1 { stroke-dasharray: .1 23; stroke: #ff8b7e; } .traffic .t2 { stroke-dasharray: .1 19; }
+.ringcars { stroke-dasharray: .1 11 .1 19; }
+.glint { fill: none; stroke: #7fd0f5; stroke-width: 2; stroke-linecap: round; opacity: .5; stroke-dasharray: 10 60; }
 .mark { --b: var(--pc); } .mark .dot { fill: #b9c8e6; stroke: #0a1122; stroke-width: 2; transition: fill .4s; } .mark .halo { fill: var(--pc); opacity: 0; transition: opacity .4s; }
 .mark.on .dot { fill: var(--pc); } .mark.on .halo { opacity: .28; animation: glow 2.4s ease-in-out infinite alternate; } @keyframes glow { to { opacity: .12; } }
 .mark.built .dot { opacity: 0; } .mark.built .halo { r: 27px; } .mark .house svg { overflow: visible; transform-origin: 0 6px; animation: grow .6s cubic-bezier(.2, .9, .3, 1); } @keyframes grow { from { transform: scaleY(.1); opacity: 0; } }
