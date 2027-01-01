@@ -48,6 +48,8 @@ Räume liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende 
 
 ## GitHub Pages (ohne Server)
 
+Spielen: https://dominikschustr.github.io/Games/
+
 `npm run build` erzeugt in `dist/` eine Fassung, die nur aus Dateien besteht. `.github/workflows/pages.yml`
 testet, baut und veröffentlicht sie bei jedem Push auf `main` (einmalig unter *Settings → Pages → Source*
 „GitHub Actions“ wählen).
