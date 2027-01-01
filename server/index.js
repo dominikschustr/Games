@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +16,19 @@ const MOUNTS = {
   '/fonts/': path.join(ROOT, 'node_modules/@fontsource-variable/archivo/files'),
 };
 
+// Dateien einmal komprimieren und merken; ändert sich der Inhalt, ändert sich der Schlüssel.
+const packed = new Map();
+function pack(body, tag, accept) {
+  const enc = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : '';
+  if (!enc) return { body };
+  const key = enc + tag;
+  if (!packed.has(key)) {
+    if (packed.size > 60) packed.clear();
+    packed.set(key, enc === 'br' ? brotliCompressSync(body) : gzipSync(body));
+  }
+  return { body: packed.get(key), enc };
+}
+
 const server = createServer(async (req, res) => {
   let url;
   try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
@@ -24,14 +39,21 @@ const server = createServer(async (req, res) => {
   const file = path.join(base, rel);
   if (!file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
   try {
-    const body = await readFile(file);
-    res.writeHead(200, {
+    const raw = await readFile(file), font = file.endsWith('.woff2');
+    const tag = `"${createHash('sha1').update(raw).digest('base64url')}"`;
+    const head = {
       'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
-      'cache-control': file.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'cache-control': font ? 'public, max-age=31536000, immutable' : 'no-cache',
+      etag: `W/${tag}`,
+      vary: 'accept-encoding',
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',
       'referrer-policy': 'no-referrer',
-    });
+    };
+    if (String(req.headers['if-none-match'] || '').includes(tag)) { res.writeHead(304, head).end(); return; }
+    const { body, enc } = font ? { body: raw } : pack(raw, tag, String(req.headers['accept-encoding'] || ''));
+    if (enc) head['content-encoding'] = enc;
+    res.writeHead(200, head);
     res.end(body);
   } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Hier ist nichts.'); }
 });
