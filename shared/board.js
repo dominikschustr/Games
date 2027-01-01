@@ -64,10 +64,12 @@ export const TILES = [
   M('Concorde', [2.321, 48.8656]),
   E('mode', 'Fashion Week', 'hanger', 'Ganz Paris ist ein Laufsteg. Zieh eine Karte.'),
   P('Fondation Louis Vuitton', '16e', 'luxus', 370, 'sails', [2.2633, 48.8766], 'Zwölf Segel aus Glas im Bois de Boulogne.'),
-  { type: 'trap', name: 'Triumphbogen', short: 'Triumph\u00adbogen', price: 180, icon: 'arc', geo: [2.295, 48.8738], quip: 'Zwölf Straßen treffen sich hier. Und alle hupen.' },
+  { type: 'ticket', name: 'Luxussteuer', fee: 100, icon: 'gem', quip: 'Wer hier wohnen will, zahlt erst mal 100 € Steuer. Sie landen im Topf.' },
   P('Champs-Élysées', '8e', 'luxus', 400, 'avenue', [2.3075, 48.8697], 'Die teuerste Adresse auf dem Brett.'),
 ].map((t, id) => ({ id, ...t }));
 
+/** Ändert sich, sobald Felder andere werden. Gespeicherte Partien passen dann nicht mehr. */
+export const BOARD = TILES.map((t) => `${t.type}:${t.name}:${t.price ?? ''}`).join('|');
 export const METROS = TILES.filter((t) => t.type === 'metro').map((t) => t.id);
 export const JAIL = TILES.findIndex((t) => t.type === 'jail');
 export const groupTiles = (g) => TILES.filter((t) => t.group === g).map((t) => t.id);

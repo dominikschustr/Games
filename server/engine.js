@@ -214,9 +214,9 @@ export class Game {
     else if (t.type === 'police') this.arrest(p);
     else if (t.type === 'jail') this.say(`${p.name} ist im Gefängnis nur zu Besuch.`, p.id);
     else if (t.type === 'ticket') {
-      const fee = Math.max(40, Math.round(p.money * 0.1));
-      this.say(`${p.name} hat falsch geparkt: ${fee} € Strafe.`, p.id);
-      this.charge(p, fee, null, 'Strafzettel');
+      const fee = t.fee ?? Math.max(40, Math.round(p.money * 0.1));
+      this.say(t.fee ? `${p.name} zahlt ${fee} € ${t.name}.` : `${p.name} hat falsch geparkt: ${fee} € Strafe.`, p.id);
+      this.charge(p, fee, null, t.fee ? t.name : 'Strafzettel');
     } else if (t.type === 'park') {
       const win = this.pot;
       this.pot = 0;

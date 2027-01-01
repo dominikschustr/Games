@@ -1,5 +1,5 @@
 // Ein Raum: Lobby, Verbindungen, Zeitgeber und Computergegner rund um ein Spiel.
-import { CHARACTERS } from '../shared/board.js';
+import { BOARD, CHARACTERS } from '../shared/board.js';
 import { Game, RuleError } from './engine.js';
 import { decide } from './bot.js';
 
@@ -35,13 +35,13 @@ export class Room {
   /** Alles, was nötig ist, um den Raum nach dem Neuladen fortzusetzen. */
   snapshot() {
     const { code, host, settings, chat, game } = this;
-    return { code, host, settings, chat, game, seats: this.seats.map(({ id, token, name, char, bot }) => ({ id, token, name, char, bot })) };
+    return { board: BOARD, code, host, settings, chat, game, seats: this.seats.map(({ id, token, name, char, bot }) => ({ id, token, name, char, bot })) };
   }
   static restore(data) {
     const s = structuredClone(data), room = new Room(s.code), now = Date.now();
     Object.assign(room, { host: s.host, settings: s.settings, chat: s.chat, nextAct: now + 3000 });
     room.seats = s.seats.map((x) => (x.bot ? x : { ...x, ws: null, goneAt: now }));
-    if (s.game) {
+    if (s.game && s.board === BOARD) {   // nach einer Änderung am Brett geht es in der Lobby weiter
       room.game = Game.restore(s.game);
       if (room.game.auction) room.game.auction.endsAt = now + 8000;
     }

@@ -25,6 +25,16 @@ test('Ein Raum lässt sich nach dem Neuladen mit demselben Spielstand fortsetzen
   assert.ok(again.game.die() >= 1);
 });
 
+test('Nach einer Änderung am Brett geht es in der Lobby weiter statt mit einem falschen Spielstand', () => {
+  const room = new Room('abcde'), a = sock();
+  onMessage(a, '{"t":"create","name":"Anna"}', { create: () => room });
+  onMessage(a, '{"t":"bot"}', {}); onMessage(a, '{"t":"start"}', {});
+  const again = Room.restore({ ...JSON.parse(JSON.stringify(room.snapshot())), board: 'alt' });
+  room.close(); again.close();
+  assert.equal(again.game, null);
+  assert.equal(again.seats.length, 2);
+});
+
 test('Zu große, kaputte und zu viele Nachrichten werden ignoriert', () => {
   const ws = sock(), none = { create: () => null, find: () => null };
   onMessage(ws, 'x'.repeat(9000), none); onMessage(ws, '{kaputt', none); onMessage(ws, 'null', none);

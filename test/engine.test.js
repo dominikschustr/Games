@@ -110,7 +110,8 @@ test('Seine-Boot bringt zum nächsten Wahrzeichen', () => {
   const g = mk(), p = g.players[0];
   p.pos = TILES.findIndex((t) => t.type === 'boat');
   g.land(p);
-  assert.equal(TILES[p.pos].name, 'Triumphbogen');
+  assert.equal(TILES[p.pos].name, 'Eiffelturm');
+  assert.equal(p.money, 1200 + SALARY);
   assert.equal(g.turn.buy, p.pos);
 });
 
@@ -149,6 +150,12 @@ test('Strafen füllen den Topf, der Park zahlt ihn aus', () => {
   assert.deepEqual([p.money, g.pot], [1080, 120]);
   p.pos = at('park'); g.land(p);
   assert.deepEqual([p.money, g.pot], [1200, 0]);
+});
+
+test('Luxussteuer kostet fest 100 € und füllt den Topf', () => {
+  const g = mk(), p = g.players[0];
+  p.pos = 38; g.land(p);
+  assert.deepEqual([TILES[38].name, p.money, g.pot], ['Luxussteuer', 1100, 100]);
 });
 
 test('Gehalt beim Überqueren des Bahnhofs', () => {

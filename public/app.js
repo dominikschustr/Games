@@ -571,11 +571,12 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Kaufen:</b> Landest du auf einem freien Feld, kannst du es kaufen. Sonst wird es je nach Einstellung versteigert.</li>
   <li><b>Miete:</b> Wer bei anderen landet, zahlt. Mit der kompletten Gruppe gilt ohne Ausbau die doppelte Miete.</li>
   <li><b>Ausbauen:</b> Erst mit allen Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
-  <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm, Louvre und Triumphbogen</b> kosten das Achtfache des Wurfs.</li>
+  <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm und Louvre</b> kosten das Achtfache des Wurfs.</li>
   <li><b>Ereignisfelder:</b> Métro-Chaos, Nacht der Museen, 14. Juli und Fashion Week haben je einen eigenen Kartenstapel.</li>
   <li><b>Seine-Boot:</b> Bringt dich direkt zum nächsten Wahrzeichen.</li>
   <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch wirst du verhaftet.</li>
   <li><b>Gefängnis:</b> Du kommst mit einem Pasch, 50 € Kaution oder einer Anwaltskarte raus, spätestens nach drei Versuchen. Miete kassierst du weiter. Wer nur auf dem Feld landet, ist zu Besuch.</li>
+  <li><b>Steuern:</b> Falschparker kostet 10 % deines Bargelds, mindestens 40 €. Die Luxussteuer kostet 100 €.</li>
   <li><b>Jardin du Luxembourg:</b> Strafen, Gebühren und Kautionen kommen in den Topf. Wer hier landet, bekommt ihn.</li>
   <li><b>Gare du Nord:</b> Jede Durchfahrt bringt 200 €.</li>
   <li><b>Klamm?</b> Verpfände Orte, verkauf Ausbauten oder handle.</li>
