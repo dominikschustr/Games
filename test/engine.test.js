@@ -106,13 +106,9 @@ test('Razzia verhaftet, Landen im Gefängnis ist nur Besuch', () => {
   assert.deepEqual([p.stuck, p.pos], [3, JAIL]);
 });
 
-test('Seine-Boot bringt zum nächsten Wahrzeichen', () => {
-  const g = mk(), p = g.players[0];
-  p.pos = TILES.findIndex((t) => t.type === 'boat');
-  g.land(p);
-  assert.equal(TILES[p.pos].name, 'Eiffelturm');
-  assert.equal(p.money, 1200 + SALARY);
-  assert.equal(g.turn.buy, p.pos);
+test('Sechs Ereignisfelder an den klassischen Plätzen, jede Karte sagt, was passiert', () => {
+  assert.deepEqual(TILES.filter((t) => t.type === 'card').map((t) => t.id), [2, 7, 17, 22, 33, 36]);
+  for (const c of Object.values(DECKS).flat()) assert.ok(c.title && c.text && c.fx, c.title);
 });
 
 test('Ereignisfelder: jedes hat einen eigenen Stapel, jede Karte läuft durch', () => {
@@ -138,9 +134,10 @@ test('Ereigniskarten schicken zu den richtigen Orten', () => {
   const g = mk(), p = g.players[0], at = (n) => TILES.findIndex((t) => t.name === n);
   const play = (deck, title, from) => { p.pos = from; DECKS[deck].find((c) => c.title === title).run(g, p); return TILES[p.pos].name; };
   g.land = () => {};
-  assert.equal(play('museum', 'Die Mona Lisa lächelt', at('Nacht der Museen')), 'Louvre');
-  assert.equal(play('juillet', 'Parade', at('14. Juli')), 'Champs-Élysées');
-  assert.equal(play('metro', 'Umsteigen, bitte', at('Métro-Chaos')), 'République');
+  assert.equal(play('museum', 'Die Mona Lisa zwinkert', at('Nacht der Museen')), 'Louvre');
+  assert.equal(play('juillet', 'Falsch abgebogen', at('14. Juli')), 'Champs-Élysées');
+  assert.equal(play('metro', 'Nur kurz umsteigen', at('Métro-Chaos')), 'République');
+  assert.equal(play('seine', 'Bateau Mouche', at('Seine-Boot')), 'Eiffelturm');
   assert.equal(play('mode', 'Einladung zur Schau', at('Fashion Week')), 'Fondation Louis Vuitton');
 });
 
@@ -284,8 +281,9 @@ test('Klassisch: keine Taube, Ereignisse, Gegenstände oder Umstiege', () => {
   for (let i = 0; i < 12; i++) g.newRound();
   assert.deepEqual([g.pigeon, g.event], [null, null]);
   const p = g.players[0];
-  p.pos = 7; g.land(p);
-  assert.deepEqual([p.items.length, p.money], [0, 1250]);
+  for (const t of TILES.filter((x) => x.type === 'card')) for (let i = 0; i < 9; i++) { p.pos = t.id; p.stuck = 0; p.money = 1200; g.turn.debt = null; g.drawCard(p); }
+  assert.deepEqual([p.items.length, g.pigeon, g.event], [0, null, null]);
+  p.stuck = 0; g.turn.buy = null;
   p.pos = 5; g.land(p);
   assert.equal(g.turn.metro, false);
   own(g, 'p1', 12); g.turn.dice = [3, 4];

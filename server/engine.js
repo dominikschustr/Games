@@ -12,7 +12,6 @@ const MAX_ITEMS = 3;
 const QUEUE_START = 30;
 const QUEUE_STEP = 15;
 const TRAP_FACTOR = 8;
-const FOUND_MONEY = 50;
 const AUCTION_MS = 9000;
 const BID_MS = 6000;
 
@@ -165,17 +164,6 @@ export class Game {
     this.land(p);
   }
 
-  sail(p) {
-    const n = TILES.length, from = p.pos;
-    let to = from;
-    do to = (to + 1) % n; while (TILES[to].type !== 'trap');
-    p.pos = to;
-    this.emit('jump', { p: p.id, to });
-    this.say(`${p.name} fährt mit dem Boot: ${TILES[to].name}.`, p.id);
-    if (to < from) this.money(p, SALARY);
-    this.land(p);
-  }
-
   arrest(p) {
     p.pos = JAIL;
     p.stuck = JAIL_TRIES;
@@ -206,11 +194,6 @@ export class Game {
       return;
     }
     if (t.type === 'card') this.drawCard(p);
-    else if (t.type === 'market') {
-      if (this.classic) { this.money(p, FOUND_MONEY); this.say(`${p.name} macht auf dem Flohmarkt ${FOUND_MONEY} € Gewinn.`, p.id); }
-      else this.giveItem(p);
-    }
-    else if (t.type === 'boat') this.sail(p);
     else if (t.type === 'police') this.arrest(p);
     else if (t.type === 'jail') this.say(`${p.name} ist im Gefängnis nur zu Besuch.`, p.id);
     else if (t.type === 'ticket') {
@@ -257,7 +240,7 @@ export class Game {
       }
     }
     const c = all[pile.pop()];
-    this.emit('card', { p: p.id, title: c.title, text: c.text, deck: t.deck, from: t.name, icon: t.icon });
+    this.emit('card', { p: p.id, title: c.title, text: c.text, fx: c.fx, deck: t.deck, from: t.name, icon: t.icon });
     this.say(`${p.name}, ${t.name}: ${c.title}`, p.id);
     c.run(this, p);
   }

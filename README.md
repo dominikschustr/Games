@@ -17,7 +17,7 @@ Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hin
 ## Spielarten
 
 **Klassisch** (Standard): kaufen, Miete kassieren, ganze Viertel sammeln, gleichmäßig ausbauen,
-verpfänden, handeln, versteigern. Mit Gefängnis, Razzia, Strafen-Topf im Park und Seine-Boot.
+verpfänden, handeln, versteigern. Mit Gefängnis, Razzia, Strafen-Topf im Park und sechs Ereignisfeldern.
 
 Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegenangebot.
 
@@ -28,7 +28,7 @@ Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegen
 - **Tauben** setzen sich jede Runde auf ein Feld; dort gibt es keine Miete.
 - **Métro**: auf jeder Station einmal umsteigen.
 - **Wahrzeichen**: Die Schlange wächst, wer landet, zahlt alles.
-- **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt.
+- **Stadtereignisse** alle drei Runden, **Gegenstände** von Ereigniskarten.
 - Verbindung weg? Neu laden genügt. Nach 20 Sekunden übernimmt der Autopilot, bis du zurück bist.
 
 ## Aufbau
@@ -37,7 +37,7 @@ Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegen
 | --- | --- |
 | `shared/board.js` | Felder, Preise, Figuren, Gegenstände, Brettform |
 | `server/engine.js` | Spielregeln, ohne Netzwerk |
-| `server/cards.js` | Ereigniskarten, ein Stapel je Feld (Métro-Chaos, Nacht der Museen, 14. Juli, Fashion Week): hier neue Karten ergänzen |
+| `server/cards.js` | Ereigniskarten, ein Stapel je Feld (Métro-Chaos, Flohmarkt, Nacht der Museen, 14. Juli, Seine-Boot, Fashion Week): hier neue Karten ergänzen |
 | `server/bot.js` | Computergegner und Autopilot |
 | `server/room.js`, `server/index.js` | Räume, Verbindungen, Webserver |
 | `public/` | Oberfläche, Zeichnungen, Stadtplan, Geräusche |

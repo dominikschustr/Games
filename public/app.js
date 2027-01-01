@@ -101,7 +101,7 @@ async function animate(e) {
     case 'jump': shown[e.p] = e.to; placeTokens(); await wait(500); break;
     case 'jail': sfx.siren(); await showCard({ title: 'Verhaftet', text: `${p.name} sitzt jetzt in La Santé.` }, avatar(p.char) + `<b>${esc(p.name)}</b>`, 1900, 'arrest'); break;
     case 'money': floatMoney(e); if (mine) (e.amt > 0 ? sfx.coin : sfx.pay)(); await wait(120); break;
-    case 'card': sfx.card(); await showCard(e, `${avatar(p.char)}<b>${esc(p.name)}</b><span class="from">${esc(e.from)}</span>`, 3000, `event ev-${e.deck}`); break;
+    case 'card': sfx.card(); await showCard(e, `${avatar(p.char)}<b>${esc(p.name)}</b><span class="from">${esc(e.from)}</span>`, 4200, `event ev-${e.deck}`); break;
     case 'world': sfx.world(); await showCard(e, '<b>Eilmeldung</b>', 2500, 'news'); break;
     case 'note': toast(e.text); await wait(700); break;
     case 'item': if (mine) { sfx.buy(); toast(`In deiner Tasche: ${ITEMS[e.item].name}. ${ITEMS[e.item].text}`); } break;
@@ -195,7 +195,7 @@ async function copyLink() {
 // ---------- Spielfeld ----------
 function tileHtml(t) {
   const style = t.group ? `--g:${GROUPS[t.group].color}` : '', short = t.short || t.name;
-  return `<button class="${t.deck ? `ev-${t.deck} ` : ''}tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${icon(t.icon)}<span class="lot"></span><span class="nm">${esc(short)}</span><span class="pr"></span><span class="own"></span></button>`;
+  return `<button class="${t.deck ? `ev-${t.deck} ` : ''}tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${icon(t.icon)}<span class="lot"></span><span class="nm">${t.type === 'start' ? '<b class="st">START</b>' : ''}<i>${esc(short)}</i></span><span class="pr"></span><span class="own"></span></button>`;
 }
 
 function buildGame() {
@@ -249,6 +249,7 @@ function fit() {
     e.style.left = `${q.x - q.tw / 2}px`; e.style.top = `${q.y - q.th / 2}px`;
     e.style.setProperty('--tw', `${q.tw}px`); e.style.setProperty('--th', `${q.th}px`);
     e.classList.toggle('corner', q.corner);
+    for (let n = 0; n < 4; n++) e.classList.toggle(`s${n}`, q.side === n);
     e.classList.toggle('slim', tall && !q.corner && q.side % 2 === 0);
     e.classList.toggle('flat', tall && !q.corner && q.side % 2 === 1 && q.th < 50);
   }
@@ -320,7 +321,7 @@ function renderGame() {
     el.classList.toggle('hot', game.event?.id === 'fashion' && game.event.group === t.group);
     el.style.setProperty('--pc', o ? CHARACTERS[o.char].color : 'transparent');
     $('.own', el).innerHTML = o ? figure(o.char) : '';
-    $('.pr', el).innerHTML = t.type === 'park' ? (game.pot ? `${game.pot} €` : '') : !t.price ? '' : s.pawned ? 'verpfändet' : !o ? `${t.price} €` : `${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : `${s.rent} €`}`;
+    $('.pr', el).innerHTML = t.type === 'card' ? 'Ereignis' : t.type === 'park' ? (game.pot ? `${game.pot} €` : '') : !t.price ? '' : s.pawned ? 'verpfändet' : !o ? `${t.price} €` : `${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : `${s.rent} €`}`;
     const mark = $(`[data-mark="${t.id}"]`);
     if (mark) { mark.classList.toggle('on', !!o && !s.pawned); mark.style.setProperty('--pc', o ? CHARACTERS[o.char].color : ''); mark.classList.toggle('built', s.level > 0); }
     const lot = $('.lot', el);
@@ -399,7 +400,7 @@ function renderActions() {
       : `<h2>${g.turn.dice ? 'Noch ein Wurf' : 'Du bist dran'}</h2>${btn('roll', 'Würfeln', 'big')}`;
   } else if (g.phase === 'buy') {
     const t = TILES[g.turn.buy];
-    h = `<h2>${esc(t.name)}</h2><p>${esc(t.quip)}</p><div class="row">${btn('buy', `Kaufen für ${fr(t.price)}`, 'big', p.money < t.price)}${btn('pass', room.settings.auctions ? 'Versteigern' : 'Weitergehen', 'ghost')}</div>`;
+    h = `<h2>${esc(t.name)}</h2><p>${esc(t.quip)}</p>${groupLine(t)}<div class="row">${btn('buy', `Kaufen für ${fr(t.price)}`, 'big', p.money < t.price)}${btn('pass', room.settings.auctions ? 'Versteigern' : 'Weitergehen', 'ghost')}</div>`;
   } else if (g.phase === 'metro') {
     h = `<h2>Umsteigen?</h2><p>Du darfst einmal zu einer anderen Station fahren. Gehört sie jemandem, zahlst du dort.</p><div class="row">${METROS.filter((m) => m !== p.pos).map((m) => `<button class="btn metro-btn" data-hop="${m}">${TILES[m].name}</button>`).join('')}${btn('hop', 'Aussteigen', 'ghost')}</div>`;
   } else if (g.phase === 'debt') {
@@ -423,7 +424,14 @@ function setTab(t) { tab = t; if (t === 'chat') unread = 0; renderChat(); }
 function ownList() {
   const mine = TILES.filter((t) => game.tiles[t.id].owner === me);
   if (!mine.length) return '<p class="muted">Dir gehört noch nichts. Lande auf einem freien Ort und kauf ihn.</p>';
-  return mine.map((t) => { const s = game.tiles[t.id]; return `<button class="own-row" data-tile="${t.id}" style="--g:${t.group ? GROUPS[t.group].color : '#aab4c4'}">${icon(t.icon)}<span><b>${esc(t.name)}</b><small>${s.pawned ? 'verpfändet' : s.level ? LEVELS[s.level].name : t.group ? GROUPS[t.group].name : t.type === 'metro' ? 'Métro' : 'Wahrzeichen'}</small></span><strong>${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : fr(s.rent)}</strong></button>`; }).join('');
+  const sets = [];
+  for (const t of mine) if (!sets.some((x) => x.ids.includes(t.id))) sets.push({ t, ids: family(t) });
+  return sets.map(({ t: first, ids }) => {
+    const has = ids.filter((i) => game.tiles[i].owner === me), miss = ids.filter((i) => game.tiles[i].owner !== me);
+    const rows = has.map((i) => { const t = TILES[i], s = game.tiles[i]; return `<button class="own-row" data-tile="${i}">${icon(t.icon)}<span><b>${esc(t.name)}</b><small>${s.pawned ? 'verpfändet' : s.level ? LEVELS[s.level].name : 'Miete'}</small></span><strong>${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : fr(s.rent)}</strong></button>`; }).join('');
+    const gaps = miss.map((i) => { const o = holder(i); return `${esc(TILES[i].name)} (${o ? esc(o.name) : 'frei'})`; }).join(', ');
+    return `<section class="set" style="--g:${tileColor(first.id)}"><h3>${esc(familyName(first))}<span>${miss.length ? `${has.length} von ${ids.length}` : 'komplett'}</span></h3>${rows}${gaps ? `<p class="muted">Es fehlt: ${gaps}</p>` : ''}</section>`;
+  }).join('');
 }
 function renderChat() {
   if (screen !== 'game') return;
@@ -449,6 +457,20 @@ function openDialog(html, cls = '') {
 }
 function closeDialog() { dialogRoot.innerHTML = ''; delete dialogRoot.dataset.tile; delete dialogRoot.dataset.offer; lastFocus?.focus?.({ preventScroll: true }); lastFocus = null; }
 
+// ---------- Was gehört zusammen? ----------
+const family = (t) => (t.group ? groupTiles(t.group) : t.price ? TILES.filter((x) => x.type === t.type).map((x) => x.id) : []);
+const familyName = (t) => (t.group ? GROUPS[t.group].name : t.type === 'metro' ? 'Métro' : 'Wahrzeichen');
+const holder = (i) => { const o = game.tiles[i].owner; return o && byId(o); };
+function groupList(t) {
+  const ids = family(t);
+  if (!ids.length) return '';
+  return `<section class="family"><h3>Gehört zusammen: ${esc(familyName(t))}</h3><ul>${ids.map((i) => { const o = holder(i); return `<li class="${i === t.id ? 'here' : ''}"><button data-tile="${i}">${icon(TILES[i].icon)}<b>${esc(TILES[i].name)}</b><span>${o ? `${avatar(o.char)} ${esc(o.name)}` : `frei, ${fr(TILES[i].price)}`}</span></button></li>`; }).join('')}</ul></section>`;
+}
+function groupLine(t) {
+  const rest = family(t).filter((i) => i !== t.id).map((i) => { const o = holder(i); return `${esc(TILES[i].short || TILES[i].name)}${o ? ` (${o.id === me ? 'deins' : esc(o.name)})` : ''}`; });
+  return `<p class="famline" style="--g:${tileColor(t.id)}"><b>${esc(familyName(t))}</b> mit ${rest.join(', ')}</p>`;
+}
+
 function openTile(i) {
   const t = TILES[i], s = game.tiles[i], o = s.owner && byId(s.owner), p = byId(me);
   const mine = s.owner === me && p && !p.broke, turn = game.cur === me, free = turn && ['roll', 'end'].includes(game.phase);
@@ -466,8 +488,8 @@ function openTile(i) {
     if (s.pawned) acts += b('redeem', `Auslösen, ${fr(s.can.redeem)}`, !free || p.money < s.can.redeem);
     if (game.pigeon === i) acts += b('clean', `Tauben vertreiben, ${fr(30)}`, p.money < 30 || ['auction', 'debt', 'over'].includes(game.phase));
   }
-  openDialog(`<div class="deed" style="--g:${t.group ? GROUPS[t.group].color : '#aab4c4'}"><header>${icon(t.icon)}<small>${t.group ? GROUPS[t.group].name : t.price ? (t.type === 'metro' ? 'Métro' : 'Wahrzeichen') : 'Feld'}</small><h2>${esc(t.name)}</h2></header>
-    <p>${esc(t.quip)}</p>${t.price ? `<p class="facts"><span>Preis <b>${fr(t.price)}</b></span><span>${o ? `${avatar(o.char)} <b>${esc(o.name)}</b>` : 'Noch zu haben'}</span></p>` : ''}${body}<div class="row">${acts}</div></div>`);
+  openDialog(`<div class="deed" style="--g:${tileColor(i)}"><header>${icon(t.icon)}<small>${t.group ? GROUPS[t.group].name : t.price ? (t.type === 'metro' ? 'Métro' : 'Wahrzeichen') : 'Feld'}</small><h2>${esc(t.name)}</h2></header>
+    <p>${esc(t.quip)}</p>${t.price ? `<p class="facts"><span>Preis <b>${fr(t.price)}</b></span><span>${o ? `${avatar(o.char)} <b>${esc(o.name)}</b>` : 'Noch zu haben'}</span></p>` : ''}${groupList(t)}${body}<div class="row">${acts}</div></div>`);
   dialogRoot.dataset.tile = i;
 }
 
@@ -480,7 +502,7 @@ function pickTile() {
 
 const canTradeAtAll = () => game.phase !== 'over' && byId(me) && !byId(me).broke;
 const partners = () => game.players.filter((p) => p.id !== me && !p.broke);
-const tileColor = (i) => (TILES[i].group ? GROUPS[TILES[i].group].color : '#aab4c4');
+const tileColor = (i) => (TILES[i].group ? GROUPS[TILES[i].group].color : TILES[i].type === 'metro' ? '#35b38d' : TILES[i].type === 'trap' ? '#e8b04a' : '#aab4c4');
 const sideValue = (s) => s.money + s.tiles.reduce((n, i) => n + TILES[i].price, 0);
 const sideItems = (s) => [s.money ? fr(s.money) : '', ...s.tiles.map((i) => TILES[i].name)].filter(Boolean);
 const sideText = (s) => sideItems(s).map(esc).join(', ') || 'nichts';
@@ -572,8 +594,8 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Miete:</b> Wer bei anderen landet, zahlt. Mit der kompletten Gruppe gilt ohne Ausbau die doppelte Miete.</li>
   <li><b>Ausbauen:</b> Erst mit allen Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
   <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm und Louvre</b> kosten das Achtfache des Wurfs.</li>
-  <li><b>Ereignisfelder:</b> Métro-Chaos, Nacht der Museen, 14. Juli und Fashion Week haben je einen eigenen Kartenstapel.</li>
-  <li><b>Seine-Boot:</b> Bringt dich direkt zum nächsten Wahrzeichen.</li>
+  <li><b>Straßen:</b> Der Farbstreifen zeigt, was zusammengehört. Tippe auf einen Ort, um die ganze Gruppe zu sehen.</li>
+  <li><b>Ereignisfelder (?):</b> Métro-Chaos, Flohmarkt, Nacht der Museen, 14. Juli, Seine-Boot und Fashion Week. Du ziehst eine Karte, jedes Feld hat einen eigenen Stapel.</li>
   <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch wirst du verhaftet.</li>
   <li><b>Gefängnis:</b> Du kommst mit einem Pasch, 50 € Kaution oder einer Anwaltskarte raus, spätestens nach drei Versuchen. Miete kassierst du weiter. Wer nur auf dem Feld landet, ist zu Besuch.</li>
   <li><b>Steuern:</b> Falschparker kostet 10 % deines Bargelds, mindestens 40 €. Die Luxussteuer kostet 100 €.</li>
@@ -588,7 +610,7 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Tauben:</b> Wo sie sitzen, gibt es keine Miete. Der Besitzer kann sie für 30 € vertreiben.</li>
   <li><b>Gefängnis:</b> Raus mit Pasch, 50 € Kaution oder Anwaltskarte, spätestens nach drei Versuchen. <b>Jardin du Luxembourg:</b> Wer hier landet, bekommt alle gezahlten Strafen.</li>
   <li><b>Alle drei Runden</b> gibt es ein Stadtereignis, zum Beispiel Streik oder Fashion Week.</li>
-  <li><b>Gegenstände</b> vom Flohmarkt benutzt du vor dem Würfeln oder am Ende deines Zuges.</li></ul>`);
+  <li><b>Gegenstände</b> von den Ereigniskarten benutzt du vor dem Würfeln oder am Ende deines Zuges.</li></ul>`);
 
 // ---------- Effekte ----------
 function toast(text) {
@@ -603,7 +625,7 @@ async function showCard(e, who, ms, cls = '') {
   $('.lifecard')?.remove();
   const el = document.createElement('div');
   el.className = `lifecard ${cls}`;
-  el.innerHTML = `${e.icon ? `<div class="pic">${icon(e.icon)}</div>` : ''}<div class="who">${who}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>`;
+  el.innerHTML = `${e.icon ? `<div class="pic">${icon(e.icon)}</div>` : ''}<div class="who">${who}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.fx ? `<p class="fx">${esc(e.fx)}</p>` : ''}`;
   document.body.append(el);
   let skip; const clicked = new Promise((r) => { skip = r; });
   el.onclick = skip;
@@ -718,7 +740,10 @@ document.addEventListener('pointerover', (e) => {
   const id = e.target.closest?.('[data-tile]')?.dataset.tile;
   $$('.mark.hover').forEach((m) => m.classList.remove('hover'));
   if (id) $(`[data-mark="${id}"]`)?.classList.add('hover');
-  if (screen === 'game' && game) labelPlace(id);
+  if (screen !== 'game' || !game) return;
+  labelPlace(id);
+  const kin = id ? family(TILES[id]) : [];
+  $$('.tile').forEach((el) => el.classList.toggle('kin', kin.includes(Number(el.dataset.tile))));
 });
 // Hält die Verbindung und einen schlafenden Gratis-Server wach, solange jemand im Raum ist.
 setInterval(() => { if (me) send({ t: 'ping' }); }, 4 * 60_000);

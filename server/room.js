@@ -220,7 +220,7 @@ export class Room {
       if (e.k === 'dice') this.pause += 1000;
       if (e.k === 'move') this.pause += e.path.length * 170;
       if (e.k === 'jump') this.pause += 600;
-      if (e.k === 'card' || e.k === 'world') this.pause += 2600;
+      if (e.k === 'card' || e.k === 'world') this.pause += e.k === 'card' ? 3800 : 2600;
       if (e.k === 'note') this.pause += 800;
     }
     if (events.length) this.nextAct = Math.max(this.nextAct, Date.now() + this.pause);

@@ -90,8 +90,8 @@ input { width: 100%; border: 1px solid #5a6674; border-radius: 10px; padding: 11
 .tile .ico { position: absolute; left: 6px; top: 5px; width: 42px; height: 42px; transition: transform .2s; }
 .tile .nm { position: absolute; left: 7px; right: 3px; bottom: 6px; font-size: 14px; hyphens: manual; line-height: 1; font-weight: 680; font-stretch: 80%; }
 .tile .pr { position: absolute; right: 6px; top: 34px; font-size: 13.5px; font-stretch: 84%; line-height: 1; color: var(--soft); font-variant-numeric: tabular-nums; }
-.tile.prop { background: linear-gradient(165deg, color-mix(in srgb, var(--g) 46%, var(--panel)), color-mix(in srgb, var(--g) 12%, var(--panel)) 72%); } .tile.prop .pr { color: color-mix(in srgb, var(--g) 25%, #fff); }
-.tile.trap { --g: #e8b04a; background: linear-gradient(165deg, #6b5428, #2a2a33 72%); } .tile.metro { --g: #35b38d; } .tile.market { --g: #e58fb8; } .tile.jail { --g: #93a4c8; background: linear-gradient(165deg, #3b4a6e, var(--panel) 75%); } .tile.boat { --g: #49b4dd; background: linear-gradient(165deg, #1d5878, var(--panel) 75%); } .tile.police { --g: #5f86f2; background: linear-gradient(120deg, #26418c, #6b2432); } .tile.park { --g: #58bd7c; background: linear-gradient(165deg, #1f5b41, var(--panel) 75%); } .tile.park .pr { color: #ffd57d; font-weight: 700; } .tile.ticket { --g: #d98d5f; }
+.tile.prop { background: linear-gradient(165deg, color-mix(in srgb, var(--g) 30%, var(--panel)), color-mix(in srgb, var(--g) 14%, var(--panel)) 72%); } .tile.prop .pr { color: color-mix(in srgb, var(--g) 25%, #fff); }
+.tile.trap { --g: #e8b04a; background: linear-gradient(165deg, #6b5428, #2a2a33 72%); } .tile.metro { --g: #35b38d; } .tile.jail { --g: #93a4c8; background: linear-gradient(165deg, #3b4a6e, var(--panel) 75%); } .tile.police { --g: #5f86f2; background: linear-gradient(120deg, #26418c, #6b2432); } .tile.park { --g: #58bd7c; background: linear-gradient(165deg, #1f5b41, var(--panel) 75%); } .tile.park .pr { color: #ffd57d; font-weight: 700; } .tile.ticket { --g: #d98d5f; }
 .tile.start { --g: #4c6fd6; background: var(--light); color: var(--dark); }
 .tile .own { position: absolute; display: none; right: 7px; top: 6px; width: 25px; height: 25px; place-items: center; }
 .tile.owned { box-shadow: inset 0 0 0 2.5px var(--pc); } .tile.owned .own { display: grid; } .tile.owned .pr { color: #fff; font-weight: 700; }
@@ -160,7 +160,7 @@ label.pcard { cursor: pointer; } label.pcard:hover:not(.no) { outline: 1.5px sol
 .deal { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 16px 24px 20px; background: var(--raise); display: grid; gap: 10px; justify-items: start; } .sum { font-size: 1.02rem; line-height: 1.4; } .notes { display: grid; gap: 4px; font-size: .92rem; } .notes:empty { display: none; } .dialog > .notes { margin-bottom: 18px; } .good { color: #7ee2a0; } .bad { color: #ff9a8d; } .even { color: var(--soft); }
 .rules { display: grid; gap: 11px; } .rules li { color: var(--soft); } .rules b { color: var(--text); }
 .lifecard { position: fixed; z-index: 60; left: 50%; top: 42%; width: min(340px, 86vw); translate: -50% -50%; background: var(--light); color: var(--dark); border-radius: 16px; padding: 24px; animation: deal .3s cubic-bezier(.2, .8, .2, 1); display: grid; gap: 12px; cursor: pointer; } .lifecard h2 { font-size: 1.7rem; } .lifecard p { font-size: 1.05rem; } .lifecard .ava { width: 26px; height: 26px; }
-.ev-metro { --g: #35b38d; } .ev-museum { --g: #d9a441; } .ev-juillet { --g: #e2525c; } .ev-mode { --g: #d879c4; }
+.ev-metro { --g: #35b38d; } .ev-museum { --g: #d9a441; } .ev-juillet { --g: #e2525c; } .ev-mode { --g: #d879c4; } .ev-markt { --g: #e59a5c; } .ev-seine { --g: #49b4dd; }
 .tile.card { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--g) 34%, var(--panel)) 0 9px, color-mix(in srgb, var(--g) 24%, var(--panel)) 9px 18px); } .tile.ev-juillet { background: linear-gradient(100deg, #27479b 32%, #5a647f 32% 67%, #8f2c38 67%); }
 .lifecard.event { padding-top: 0; overflow: hidden; } .lifecard .pic { display: grid; place-items: center; height: 116px; margin: 0 -24px 2px; background: linear-gradient(150deg, color-mix(in srgb, var(--g) 62%, #0a1122), #131d33); } .lifecard .pic .ico { width: 84px; height: 84px; } .lifecard.ev-juillet .pic { background: linear-gradient(100deg, #27479b 33%, #6b7590 33% 67%, #a8323f 67%); } .lifecard .from { margin-left: auto; font-size: .85rem; font-weight: 650; color: #4d5670; }
 .lifecard.arrest { background: linear-gradient(110deg, #3f6bea 50%, #e2473d 50%); color: #fff; animation: deal .3s cubic-bezier(.2, .8, .2, 1), siren .5s steps(2) 4; } @keyframes siren { 50% { filter: hue-rotate(0) brightness(1.25); } }
@@ -217,3 +217,44 @@ label.pcard { cursor: pointer; } label.pcard:hover:not(.no) { outline: 1.5px sol
 @media (max-width: 385px) { .tall .side-head { font-size: .8rem; gap: 2px; } .tall .tools button { padding: 0 5px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 .char-name { color: var(--soft); font-weight: 500; }
+
+/* ---------- Was gehört zusammen: Farbstreifen an der Innenseite, wie auf dem klassischen Brett ---------- */
+.tile .nm i { font-style: normal; }
+.tile.prop::before { content: ''; position: absolute; background: var(--g); inset: auto 0 0 0; height: 11px; border-radius: 0 0 10px 10px; }
+.tile.prop.s1::before { inset: 0 auto 0 0; width: 11px; height: auto; border-radius: 10px 0 0 10px; }
+.tile.prop.s2::before { inset: 0 0 auto 0; border-radius: 10px 10px 0 0; }
+.tile.prop.s3::before { inset: 0 0 0 auto; width: 11px; height: auto; border-radius: 0 10px 10px 0; }
+.tile.prop.owned::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--pc); pointer-events: none; }
+.stage:not(.x) .tile.kin { outline: 3px solid var(--light); outline-offset: 1px; z-index: 4; }
+.game:not(.tall) .tile.prop.s0 .nm { bottom: 16px; }
+.game:not(.tall) .tile.prop.s1 :is(.ico, .nm) { margin-left: 10px; } .game:not(.tall) .tile.prop.s1 .lot .bld { left: 38px; }
+.game:not(.tall) .tile.prop.s2 :is(.ico, .pr, .own, .lot .bld) { margin-top: 9px; }
+.game:not(.tall) .tile.prop.s3 :is(.pr, .own) { margin-right: 10px; } .game:not(.tall) .tile.prop.s3 .lot .bld { left: 20px; }
+.tall .tile.prop::before { height: 5px; border-radius: 0 0 6px 6px; } .tall .tile.prop:is(.s1, .s3)::before { width: 5px; height: auto; } .tall .tile.prop.s1::before { border-radius: 6px 0 0 6px; } .tall .tile.prop.s2::before { border-radius: 6px 6px 0 0; } .tall .tile.prop.s3::before { border-radius: 0 6px 6px 0; }
+.tall .tile.prop.s1 :is(.nm, .pr) { left: 5px; } .tall .tile.prop.s3 :is(.nm, .pr) { right: 5px; } .tall .tile.prop.s3 .own { right: 7px; }
+.tall .tile.slim.prop.s0 .nm, .tall .tile.slim.prop.s0:has(.pr:empty) .nm { bottom: 7px; }
+.tall .tile.slim.prop.s2 :is(.ico, .own, .lot .bld) { margin-top: 5px; } .tall .tile.slim.prop.s2 .nm, .tall .tile.slim.prop.s2:has(.pr:empty) .nm { top: calc(var(--tw) + 1px); }
+
+/* Ereignisfelder: überall dasselbe Zeichen */
+.tile.card::after { content: '?'; position: absolute; right: 7px; top: 6px; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: #ffd57d; color: #0a1122; font-weight: 800; font-size: 15px; line-height: 1; }
+.tile.card .pr { color: #ffe3a6; font-weight: 650; }
+.tall .tile.card::after { width: 13px; height: 13px; right: 2px; top: 2px; font-size: 10px; }
+
+.game:not(.tall) .tile:is(.card, .trap):is(.s0, .s2) .pr { top: 53px; }
+
+.tall .tile.slim.card::after { width: 11px; height: 11px; font-size: 8.5px; right: 1px; top: 1px; } .tall .tile.slim.card .ico { left: 42%; top: 6px; }
+.tall .tile.prop:is(.s1, .s3) .nm { font-stretch: 68%; letter-spacing: -.02em; }
+.tall .tile.prop.owned::after { box-shadow: inset 0 0 0 2px var(--pc); } .tall .tile.prop.owned:is(.s0, .s2)::before { height: 8px; } .tall .tile.prop.owned:is(.s1, .s3)::before { width: 7px; }
+.tall .tile.slim.prop.owned.s2 :is(.ico, .own, .lot .bld) { margin-top: 8px; } .tall .tile.slim.prop.owned.s2 .nm { top: calc(var(--tw) + 3px); }
+
+/* Start */
+.tile.start .nm .st { display: block; font-size: 1.25em; font-weight: 850; font-stretch: 108%; letter-spacing: .02em; line-height: 1.05; } .tile.start .nm i { font-size: .86em; }
+.game:not(.tall) .tile.start .ico { width: 52px; height: 52px; top: 7px; } .tall .tile.start .ico { width: calc(var(--tw) * .46); height: calc(var(--tw) * .46); } .tall .tile.start .nm .st { font-size: 1.12em; }
+
+.lifecard .fx { margin-top: 4px; padding: 9px 14px; border-radius: 10px; background: #0a1122; color: #ffd57d; font-weight: 750; font-size: 1.08rem; text-align: center; }
+.family h3, .set h3 { margin: 0; font-size: .95rem; font-weight: 700; }
+.family { display: grid; gap: 8px; } .family ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.family button { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; border: 0; border-left: 7px solid var(--g); border-radius: 8px; padding: 5px 12px 5px 9px; background: var(--bg); color: var(--text); text-align: left; } .family .here button { background: var(--raise); }
+.family .ico { width: 26px; height: 26px; flex: none; } .family b { flex: 1; font-weight: 620; } .family span { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: .88rem; } .family .ava { width: 22px; height: 22px; }
+.famline { border-left: 7px solid var(--g); padding-left: 9px; text-align: left; font-size: .88rem; color: var(--soft); justify-self: center; } .famline b { color: var(--text); }
+.set { border-left: 7px solid var(--g); border-radius: 8px; background: color-mix(in srgb, var(--g) 9%, var(--panel)); padding: 8px 8px 8px 10px; } .set h3 { display: flex; justify-content: space-between; padding: 0 6px 3px; } .set h3 span { color: var(--soft); font-weight: 600; } .set .muted { margin: 2px 6px 3px; }
