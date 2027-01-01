@@ -40,15 +40,22 @@ h3 { font-size: .9rem; font-weight: 650; margin: 20px 0 8px; }
 
 /* Stadtplan */
 .map { display: block; width: 100%; height: 100%; }
-.city { fill: #15213b; } .minor { stroke: #b9cdf5; stroke-width: 1; opacity: .035; fill: none; }
-.roads { fill: none; stroke: #2e4068; stroke-width: 3; stroke-linejoin: round; }
-.seine { fill: none; stroke: #1f5f8f; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; } .isle { fill: none; stroke: #15213b; stroke-width: 5; stroke-linecap: round; }
-.ring { fill: none; stroke: #3d5382; stroke-width: 5; }
-/* Verkehr: gestrichelte Linien, die fließen */
-.traffic, .ringcars { fill: none; stroke: #ffd57d; stroke-width: 2; stroke-linecap: round; } .traffic { opacity: .75; }
-.traffic path { stroke-dasharray: .1 15; } .traffic .t1 { stroke-dasharray: .1 23; stroke: #ff8b7e; } .traffic .t2 { stroke-dasharray: .1 19; }
-.ringcars { stroke-dasharray: .1 11 .1 19; }
-.glint { fill: none; stroke: #7fd0f5; stroke-width: 2; stroke-linecap: round; opacity: .5; stroke-dasharray: 10 60; }
+.shade { fill: #05091a; transform: translate(0, 9px); opacity: .8; }
+.road2, .road1 { fill: none; stroke-linejoin: round; stroke-linecap: round; } .road2 { stroke: #ffab55; stroke-width: 7; opacity: .13; } .road1 { stroke: #ffd79a; stroke-width: 1.7; opacity: .62; }
+.park { fill: #22694f; stroke: #3d9a6d; stroke-width: 1; } .trees { fill: #49b07a; stroke: #174a3b; stroke-width: .8; } .pond { fill: #3fb4e6; }
+.seine, .canal { fill: none; stroke-linecap: round; stroke-linejoin: round; } .canal { stroke: #3fa9dd; stroke-width: 4; }
+.s-glow { stroke: #47b9f0; stroke-width: 34; opacity: .13; } .s-bank { stroke: #0d1b3d; stroke-width: 22; } .s-water { stroke: url(#m-water); stroke-width: 16; } .s-shine { stroke: #c9f1ff; stroke-width: 1.6; opacity: .7; stroke-dasharray: 16 11 5 30; }
+.isle { fill: none; stroke: #c9a46a; stroke-width: 6.5; stroke-linecap: round; }
+.bridge2, .bridge { fill: none; stroke-linecap: round; } .bridge2 { stroke: #0d1b3d; stroke-width: 7; } .bridge { stroke: #ffe0a6; stroke-width: 3.4; }
+.hull { fill: #fff; } .cabin { fill: #ffb65c; }
+.wall2, .wall { fill: none; stroke-linejoin: round; } .wall2 { stroke: #7f95e8; stroke-width: 9; opacity: .2; } .wall { stroke: #a9b9f5; stroke-width: 2.4; } .lamps { fill: #ffe6ad; }
+.cloud { fill: #b9c7ff; opacity: .1; }
+.compass circle { fill: none; stroke: #a9b9f5; stroke-width: 1.2; opacity: .5; } .compass .n1 { fill: #ff8b7e; } .compass .n2 { fill: #dfe6ff; } .compass .n3 { fill: #7f95e8; } .compass text { fill: #dfe6ff; font-size: 15px; font-weight: 750; text-anchor: middle; }
+.balloon .b1 { fill: #e2525c; } .balloon .b2 { fill: #ffe3b0; } .balloon .b3 { fill: #3c62c9; } .balloon .b4 { fill: none; stroke: #dfe6ff; stroke-width: 1.2; } .balloon .b5 { fill: #b9814a; }
+.title { fill: #fff; font-size: 62px; font-weight: 850; font-stretch: 118%; letter-spacing: -.02em; } .title .sub { fill: #ffd58a; font-size: 20px; font-weight: 600; font-stretch: 100%; letter-spacing: .02em; }
+.pic, .scenery { --g: #f2c572; pointer-events: none; } .pic { filter: drop-shadow(0 2px 2px rgb(5 9 26 / .75)); } .scenery { --g: #d8c6a4; }
+.mark.hero .dot { opacity: 0; } .mark.hero .halo { fill: #ffcf82; opacity: .22; } .mark.hero.on .halo { fill: var(--pc); opacity: .75; animation: none; } .mark.hero.on .pic { --g: var(--pc); } .mark.hero.built .pic { display: none; } .mark.hero.hover .halo { fill: #fff; opacity: .6; }
+.tall .pic:not(.sm) { transform-box: fill-box; transform-origin: 50% 92%; transform: scale(1.75); } .tall .pic.sm { display: none; } .tall .mark.small .dot { opacity: 1; } .tall .mark.small.built .dot { opacity: 0; } .tall .mark .dot { r: 9px; } .tall .title .sub, .tall .cloud { display: none; } .tall .mark .house svg { transform: scale(1.5); transform-origin: 0 6px; }
 .mark { --b: var(--pc); } .mark .dot { fill: #b9c8e6; stroke: #0a1122; stroke-width: 2; transition: fill .4s; } .mark .halo { fill: var(--pc); opacity: 0; transition: opacity .4s; }
 .mark.on .dot { fill: var(--pc); } .mark.on .halo { opacity: .28; animation: glow 2.4s ease-in-out infinite alternate; } @keyframes glow { to { opacity: .12; } }
 .mark.built .dot { opacity: 0; } .mark.built .halo { r: 27px; } .mark .house svg { overflow: visible; transform-origin: 0 6px; animation: grow .6s cubic-bezier(.2, .9, .3, 1); } @keyframes grow { from { transform: scaleY(.1); opacity: 0; } }
@@ -271,3 +278,7 @@ label.pcard { cursor: pointer; } label.pcard:hover:not(.no) { outline: 1.5px sol
 .toast.bought { display: flex; align-items: center; gap: 10px; background: #0a1122; color: var(--text); border: 3px solid var(--pc); font-size: 1.05rem; } .toast.bought .ava { width: 34px; height: 34px; }
 .game:not(.tall) .tile:is(.s1, .s3) .own { width: 25px; height: 25px; top: 4px; } .game:not(.tall) .tile.owned:is(.s1, .s3) .pr { top: 31px; font-size: 12.5px; padding: 1px 4px; }
 body:has(.game.tall) #toasts:has(.bought) { top: 192px; } body:has(.game.tall) .toast.bought { font-size: .92rem; padding: 7px 12px; } body:has(.game.tall) .toast.bought .ava { width: 26px; height: 26px; }
+
+.home > .map { opacity: .5; } .title { font-size: 50px; } .title .sub { font-size: 18px; }
+.tall .balloon { display: none; }
+.mark.on .halo { animation: none; } .view .map { will-change: transform; }

@@ -44,6 +44,7 @@ const ART = {
   bag: '<path class="lb" d="M16 18v-5a8 8 0 0 1 16 0v5" style="stroke-width:2.600"/><path class="a" d="M8 16h32l4 27H4z"/><path class="c" d="M32 16h8l4 27h-9z"/><path class="w" d="m20 22 2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
   sails: '<path class="c" d="M3 39Q2 20 19 9q-5 14 1 30z"/><path class="a" d="M14 39q-2-20 13-34-2 15 5 34z"/><path class="b" d="M28 39q-4-14 5-26 13 9 12 26z"/><path class="lc" d="M8 31q5-3 11-2M17 25q5-4 11-3M32 27q6-3 11-1M33 20q3-1 6-.500" style="stroke-width:1.300"/><path class="w" d="M2 40h44v2.500H2z"/>',
   avenue: '<path class="c" d="M20 12h8l18 32H2z"/><path class="w" d="M23 15h2v4h-2zm-.500 8h3v6h-3zM22 33h4v9h-4z"/><path class="a" d="M12 8q6 6 3 13H9q-3-7 3-13zM5 18q8 8 4 17H1q-3-9 4-17zm31-10q-6 6-3 13h6q3-7-3-13zm7 10q-8 8-4 17h8q3-9-4-17z"/><path class="b" d="M11 21h2v5h-2zm24 0h2v5h-2zM4 35h2.500v6H4zm37.500 0H44v6h-2.500z"/><path class="b" d="M21 12V6h6v6h-1.500V9.500a1.500 1.500 0 0 0-3 0V12z"/>',
+  arc: '<path class="a" d="M6 44V12h36v32H31V29a7 7 0 0 0-14 0v15z"/><path class="b" d="M4 6h40v7H4zM6 20h36v3H6z"/><path class="c" d="M9 27h5v10H9zm25 0h5v10h-5z"/><path class="w" d="M23 36h2v4h-2zm1-7q4 4 0 7-4-3 0-7zM10 8.500h3v2h-3zm8 0h3v2h-3zm8 0h3v2h-3zm8 0h3v2h-3z"/>',
   gem: '<path class="a" d="M12 9h24l9 11-21 23L3 20z"/><path class="b" d="M12 9h24l9 11H3z"/><path class="c" d="m16 20 8 23 8-23z"/><path class="w" d="m16 20 8-11 8 11z"/><path class="lc" d="M3 20h42M12 9l4 11 8-11 8 11 4-11" style="stroke-width:1.300"/>',
   cheese: '<path class="a" d="M3 27 37 9q8 7 8 18z"/><path class="b" d="M3 27h42v13H3z"/><circle class="c" cx="13" cy="33" r="3"/><circle class="c" cx="27" cy="36" r="2.200"/><circle class="c" cx="36" cy="31" r="3.400"/><circle class="c" cx="31" cy="20" r="2.600"/>',
   pita: '<path class="b" d="M5 22a19 19 0 0 0 38 0z"/><path class="c" d="M5 22q4-5 8-1 3-6 8-2 4-5 8 0 5-4 7 1 5-2 7 2z"/><circle class="a" cx="15" cy="17" r="5"/><circle class="a" cx="25" cy="14" r="5.500"/><circle class="a" cx="34" cy="18" r="5"/><path class="lw" d="M12 28q12 8 24 0"/>',
@@ -117,17 +118,73 @@ const ROADS = [
   '.327,.8835 .317,.898', '.349,.8835 .359,.900', '.3245,.870 .327,.8835', '.308,.847 .320,.8635', '.304,.853 .313,.864', '.308,.847 .276,.838', '.346,.846 .356,.831', '.333,.853 .332,.834',
   ...['.280,.879', '.272,.871', '.287,.863', '.301,.865', '.282,.868', '.300,.882', '.291,.884', '.310,.878'].map((e) => `.295,.8738 ${e}`),
 ];
-const spots = TILES.filter((t) => t.geo).map((t) => ({ id: t.id, p: project(t.geo) })).sort((a, b) => a.p[1] - b.p[1]);
+// Gezeichnete Wahrzeichen stehen an ihrem echten Ort: Feld → Größe. Klein heißt: am Handy nur ein Punkt.
+const HEROES = { 'Gare du Nord': 40, 'Sacré-Cœur': 58, 'Moulin Rouge': 40, 'Palais Garnier': 38, 'Eiffelturm': 92, 'Louvre': 42, 'Notre-Dame': 46, 'Panthéon': 34, 'Tour Montparnasse': 50, 'Bibliothèque nationale': 44, 'Parc des Princes': 46, 'Fondation Louis Vuitton': 50, 'La Défense': 56, 'Gefängnis La Santé': 36 };
+const spots = TILES.filter((t) => t.geo).map((t) => ({ id: t.id, icon: t.icon, size: HEROES[t.name], p: project(t.geo).map((v) => v + (t.icon === 'eiffel' ? 15 : 0)) })).sort((a, b) => a.p[1] - b.p[1]);
+const picture = (n, w, x = 0, y = 0) => `<svg class="ico pic ${w < 44 ? 'sm' : ''}" x="${(x - w / 2).toFixed(1)}" y="${(y - w * 0.9).toFixed(1)}" width="${w}" height="${w}" viewBox="0 0 48 48">${ART[n]}</svg>`;
+
+// Parks: Mitte, Halbachsen, Drehung, Zahl der Bäume
+const PARKS = [
+  ['.3370,.8470', 19, 15, 0, 9], ['.3275,.8637', 26, 6, 24, 7], ['.2985,.8558', 25, 8, 38, 8], ['.3828,.8800', 20, 16, 20, 9], ['.3090,.8797', 12, 8, 0, 5], ['.3596,.8440', 20, 7, 30, 7],
+  ['.3945,.8612', 25, 21, 0, 12], ['.3382,.8222', 15, 12, 0, 7], ['.3905,.8935', 15, 19, 0, 7], ['.2745,.8405', 11, 9, 0, 4], ['.3820,.8355', 26, 6, 40, 6],
+];
+const BOIS = '.2248,.8540 .2307,.8681 .2409,.8723 .2457,.8765 .2548,.8741 .2585,.8804 .2775,.8785 .2705,.8715 .2690,.8640 .2600,.8520 .2530,.8470 .2400,.8495';
+const tree = (x, y, r) => `<path d="M${(x - r).toFixed(1)} ${(y + r * 0.7).toFixed(1)}q-${(r * 0.5).toFixed(1)}-${(r * 1.9).toFixed(1)} ${r.toFixed(1)}-${(r * 2).toFixed(1)}q${(r * 1.5).toFixed(1)} 0 ${r.toFixed(1)} ${(r * 2).toFixed(1)}z"/>`;
+/** Gleichmäßig verstreute Punkte in einer Ellipse, immer dieselben. */
+const scatter = (n, rx, ry, rot) => Array.from({ length: n }, (_, i) => {
+  const r = Math.sqrt((i + 0.5) / n) * 0.82, a = i * 2.4, x = Math.cos(a) * r * rx, y = Math.sin(a) * r * ry, w = (rot * Math.PI) / 180;
+  return [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w)];
+});
+const parks = () => PARKS.map(([c, rx, ry, rot, n]) => {
+  const [[x, y]] = pts(c);
+  return `<ellipse class="park" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/><g class="trees">${scatter(n, rx, ry, rot).map(([a, b], i) => tree(x + a, y + b, 3.4 + (i % 3) * 0.7)).join('')}</g>`;
+}).join('') + `<path class="park" d="${straight(BOIS)}Z"/><g class="trees">${scatter(46, 66, 92, 24).map(([a, b], i) => tree(190 + a, 268 + b, 4.2 + (i % 4) * 0.8)).join('')}</g><ellipse class="pond" cx="243" cy="290" rx="5" ry="21" transform="rotate(12 243 290)"/>`;
+/** Brücken liegen auf den Mitten der Flussabschnitte: dort verläuft die geglättete Linie genau. */
+const bridges = () => {
+  const p = pts(SEINE);
+  return p.slice(3, 20).map((a, k) => {
+    const b = p[k + 4], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / l) * 13, ny = ((b[0] - a[0]) / l) * 13;
+    return `M${(x - nx).toFixed(1)} ${(y - ny).toFixed(1)}L${(x + nx).toFixed(1)} ${(y + ny).toFixed(1)}`;
+  }).join('');
+};
+const ship = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path class="hull" d="M-11-2h22l-4 6H-7z"/><path class="cabin" d="M-6-6H6v4H-6z"/></g>`;
+const lamp = (x, y) => `<circle cx="${x}" cy="${y}" r="1.5"/>`;
+// Häuserblocks als Muster, einzelne Fenster leuchten
+const BLOCKS = [[1, 1, 15, 9], [19, 1, 10, 13], [32, 1, 17, 8], [1, 13, 8, 14], [12, 13, 4, 14], [19, 17, 12, 10], [34, 12, 15, 15], [1, 30, 20, 9], [24, 30, 9, 13], [36, 30, 13, 6], [1, 42, 9, 7], [13, 42, 8, 7], [24, 46, 9, 3], [36, 39, 13, 10]];
+const DEFS = `<defs>
+  <linearGradient id="m-land" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3164"/><stop offset=".55" stop-color="#28306a"/><stop offset="1" stop-color="#432b62"/></linearGradient>
+  <radialGradient id="m-glow"><stop offset="0" stop-color="#ffb65c" stop-opacity=".42"/><stop offset=".55" stop-color="#ff8a5c" stop-opacity=".13"/><stop offset="1" stop-color="#ff8a5c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="m-sky"><stop offset="0" stop-color="#3a4a94" stop-opacity=".55"/><stop offset="1" stop-color="#3a4a94" stop-opacity="0"/></radialGradient>
+  <linearGradient id="m-water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8fd0"/><stop offset=".5" stop-color="#3fb4e6"/><stop offset="1" stop-color="#3577c8"/></linearGradient>
+  <linearGradient id="m-beam"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></linearGradient>
+  <pattern id="m-blocks" width="50" height="50" patternUnits="userSpaceOnUse" patternTransform="rotate(27) scale(.72)">${BLOCKS.map(([x, y, w, h], i) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.500" fill="${i % 3 ? '#8fa2e6' : '#c3a3e8'}" opacity="${0.1 + (i % 4) * 0.035}"/>`).join('')}<g fill="#ffd58a" opacity=".75"><path d="M5 4h1.800v1.800H5zM23 9h1.800v1.800H23zM41 4h1.800v1.800H41zM38 20h1.800v1.800H38zM9 34h1.800v1.800H9zM27 38h1.800v1.800H27zM44 44h1.800v1.800H44z"/></g></pattern>
+  <clipPath id="m-city"><path d="${straight(CITY)}Z"/></clipPath>
+</defs>`;
+const COMPASS = '<g class="compass" transform="translate(880 66)"><circle r="33"/><circle r="27"/><path class="n1" d="M0-31 6-6 0 0-6-6z"/><path class="n2" d="M0 31 6 6 0 0-6 6zM31 0 6-6 0 0 6 6zM-31 0-6-6 0 0-6 6z"/><path class="n3" d="m15-15-8 11L4-7zM15 15 4 7l3-3zM-15 15l8-11 3 3zM-15-15l11 8-3 3z"/><text y="-37">N</text></g>';
+const BALLOON = '<g class="balloon" transform="translate(42 58)"><path class="b1" d="M0-38c-20 0-29 15-27 30C-25 6-10 15-6 21H6c4-6 19-15 21-29C29-23 20-38 0-38z"/><path class="b2" d="M0-38c-9 0-13 15-12 30C-11 6-5 15-3 21h6c2-6 8-15 9-29C13-23 9-38 0-38z"/><path class="b3" d="M-27-9Q0 3 27-9l-1 5Q0 9-26-4z"/><path class="b4" d="M-5 21-4 31h8l1-10"/><path class="b5" d="M-5 31H5l-1 8h-8z"/></g>';
+const CLOUDS = [[330, 625, 0.9], [872, 610, 0.9], [18, 190, 0.7]].map(([x, y, k]) => `<path class="cloud" transform="translate(${x} ${y}) scale(${k})" d="M-58 12a14 14 0 0 1 9-26 24 24 0 0 1 44-9 18 18 0 0 1 31 9 13 13 0 0 1 7 26z"/>`).join('');
 
 export function cityMap({ marks = false } = {}) {
-  return `<svg class="map" viewBox="0 0 930 666" preserveAspectRatio="xMidYMid ${marks ? 'meet' : 'slice'}" aria-hidden="true">
-    <path class="city" d="${straight(CITY)}Z"/>
-    <g class="minor">${Array.from({ length: 24 }, (_, i) => `<path d="M${-60 + i * 48} 0l${i % 2 ? 120 : -70} 666M0 ${i * 30}l930 ${i % 3 ? 46 : -60}"/>`).join('')}</g>
-    <g class="roads">${ROADS.map((r) => `<path d="${straight(r)}"/>`).join('')}</g>
-    <g class="traffic">${ROADS.map((r, i) => `<path class="t${i % 3}" d="${straight(r)}"/>`).join('')}</g>
-    <path class="seine" d="${line(pts(SEINE))}"/><path class="glint" d="${line(pts(SEINE))}"/>
-    <path class="isle" d="${straight('.3405,.8572 .352,.8523 .358,.8508')}"/>
-    <path class="ring" d="${straight(CITY)}Z"/><path class="ringcars" d="${straight(CITY)}Z"/>
-    ${marks ? spots.map((s) => `<g class="mark" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})"><circle class="halo" r="20"/><circle class="dot" r="6"/><g class="house"></g></g>`).join('') + '<text class="place" text-anchor="middle"></text>' : ''}
+  const city = `${straight(CITY)}Z`, seine = line(pts(SEINE)), canal = line(pts('.3672,.8475 .3680,.8560 .3652,.8690 .3655,.8790 .3700,.8835 .3800,.8885 .3915,.8935 .4020,.8975'));
+  const roads = ROADS.map((r) => straight(r)).join('');
+  return `<svg class="map" viewBox="0 0 930 666" preserveAspectRatio="xMidYMid ${marks ? 'meet' : 'slice'}" aria-hidden="true">${DEFS}
+    <ellipse cx="480" cy="333" rx="470" ry="333" fill="url(#m-sky)"/>
+    <path class="shade" d="${city}"/><path d="${city}" fill="url(#m-land)"/>
+    <g clip-path="url(#m-city)"><path d="M0 0h930v666H0z" fill="url(#m-blocks)"/>
+      <ellipse cx="560" cy="290" rx="300" ry="210" fill="url(#m-glow)"/><circle cx="375" cy="300" r="120" fill="url(#m-glow)"/><circle cx="560" cy="150" r="90" fill="url(#m-glow)"/>
+      ${parks()}</g>
+    <path class="road2" d="${roads}"/><path class="road1" d="${roads}"/>
+    <path class="canal" d="${canal}"/>
+    <path class="seine s-glow" d="${seine}"/><path class="seine s-bank" d="${seine}"/><path class="seine s-water" d="${seine}"/><path class="seine s-shine" d="${seine}"/>
+    <path class="isle" d="${straight('.3405,.8572 .3455,.8549')}"/><path class="isle" d="${straight('.3475,.8538 .352,.8523 .3555,.8512')}"/>
+    <path class="bridge2" d="${bridges()}"/><path class="bridge" d="${bridges()}"/>
+    ${ship(452, 281, -3)}${ship(688, 436, 47)}${ship(262, 455, -58)}
+    <path class="wall2" d="${city}"/><path class="wall" d="${city}"/>
+    <g class="lamps">${pts(CITY).slice(1).map(([x, y]) => lamp(x.toFixed(1), y.toFixed(1))).join('')}</g>
+    ${CLOUDS}
+    ${marks ? `${BALLOON}${COMPASS}<g class="title"><text x="24" y="632">Paris</text><text class="sub" x="27" y="656">bei Nacht</text></g>
+    <path class="beam" fill="url(#m-beam)" d="M390 264 575 221v34z"/>
+    <g class="scenery">${picture('arc', 46, 378, 230)}</g>
+    ${spots.map((s) => `<g class="mark ${s.size ? 'hero' : ''} ${s.size < 44 ? 'small' : ''}" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})">${s.size ? `<ellipse class="halo" rx="${(s.size * 0.62).toFixed(0)}" ry="${(s.size * 0.3).toFixed(0)}"/>` : '<circle class="halo" r="17"/>'}<circle class="dot" r="6"/>${s.size ? picture(s.icon, s.size) : ''}<g class="house"></g></g>`).join('')}<text class="place" text-anchor="middle"></text>` : ''}
   </svg>`;
 }
