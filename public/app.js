@@ -3,7 +3,7 @@ import {
 } from './shared/board.js';
 import { project, figure, avatar, icon, building, cityMap } from './art.js';
 import { sfx, isMuted, toggleMute } from './sound.js';
-import { p2p, openSocket, hosting, guestCount, closeHosted } from './net.js';
+import { p2p, openSocket, hosting, guestCount, closeHosted, update } from './net.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -726,3 +726,5 @@ setInterval(() => { if (me) send({ t: 'ping' }); }, 4 * 60_000);
 renderHome();
 const start = codeFromUrl();
 if (start && localStorage.getItem(tokenKey(start))) rejoin(start);
+update();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !room) update(); });

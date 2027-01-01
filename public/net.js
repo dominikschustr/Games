@@ -180,3 +180,15 @@ function guest(pipe, first) {
     drop();
   });
 }
+
+// ---------- Neue Fassung ----------
+/** Holt die neue Fassung, falls der Browser noch eine alte zwischengespeichert hat. */
+export async function update() {
+  const mine = document.querySelector('meta[name="pip-version"]')?.content;
+  if (!mine) return;
+  try {
+    const now = (await (await fetch('version.txt', { cache: 'no-store' })).text()).trim();
+    if (!/^[0-9a-f]{10}$/.test(now) || now === mine || new URLSearchParams(location.search).get('v') === now) return;
+    location.replace(`${location.pathname}?v=${now}${location.hash}`);
+  } catch { /* offline: mit der vorhandenen Fassung weiterspielen */ }
+}
