@@ -39,6 +39,21 @@ function useItem(g, p) {
   return null;
 }
 
+/** Fehlt nur noch ein Feld zur Gruppe? Dann macht der Computer alle paar Runden ein Kaufangebot. */
+function propose(g, p) {
+  if (!p.bot || g.round - (p.offeredIn ?? -9) < 4) return null;
+  for (const i of g.ownedTiles(p.id)) {
+    const group = TILES[i].group;
+    if (!group || g.ownedInGroup(p.id, group) !== 2) continue;
+    const want = groupTiles(group).find((j) => g.tiles[j].owner !== p.id), owner = g.tiles[want].owner;
+    const money = Math.ceil(worth(g, owner, want) * 1.5 / 10) * 10;
+    if (owner && g.tradable(owner, want) && p.money > money + 100) {
+      return { type: 'offer', to: owner, give: { money, tiles: [] }, get: { money: 0, tiles: [want] } };
+    }
+  }
+  return null;
+}
+
 /** Nächste Aktion für pid oder null, wenn gerade nichts zu tun ist. */
 export function decide(g, pid) {
   const p = g.player(pid);
@@ -77,7 +92,7 @@ export function decide(g, pid) {
       if (site !== undefined) return { type: 'build', tile: site };
       const back = own.find((i) => g.tiles[i].pawned && p.money - g.redeemCost(i) > 350);
       if (back !== undefined) return { type: 'redeem', tile: back };
-      return useItem(g, p) || { type: 'end' };
+      return propose(g, p) || useItem(g, p) || { type: 'end' };
     }
   }
   return null;

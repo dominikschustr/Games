@@ -7,7 +7,7 @@ import { TILES, JAM, groupTiles, layout, STAGE } from '../shared/board.js';
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const mk = (n = 2, settings = {}, seed = 1) => {
   const clock = { t: 0 };
-  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'frosch' })), { classic: false, ...settings }, { random: rng(seed), now: () => clock.t });
+  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'krone', bot: i > 0 })), { classic: false, ...settings }, { random: rng(seed), now: () => clock.t });
   g.clock = clock;
   return g;
 };
@@ -84,7 +84,7 @@ test('Gehalt beim Überqueren des Bahnhofs', () => {
 
 test('Ausbau: zwei Karten für Stufe 2, alle drei für mehr', () => {
   const g = mk();
-  const [a, b, c] = groupTiles('ost');
+  const [a, b, c] = groupTiles('szene');
   own(g, 'p0', a);
   broken(() => g.act('p0', { type: 'build', tile: a }));
   own(g, 'p0', b);
@@ -168,7 +168,7 @@ test('Gegenstände der Mitspieler bleiben geheim', () => {
 
 test('Klassisch: ganzes Viertel nötig, gleichmäßig bauen und abreißen', () => {
   const g = mk(2, { classic: true });
-  const [a, b, c] = groupTiles('ost'), act = (type, tile) => g.act('p0', { type, tile });
+  const [a, b, c] = groupTiles('szene'), act = (type, tile) => g.act('p0', { type, tile });
   own(g, 'p0', a, b);
   broken(() => act('build', a));
   own(g, 'p0', c);

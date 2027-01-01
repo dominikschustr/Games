@@ -11,8 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const MOUNTS = {
   '/shared/': path.join(ROOT, 'shared'),
-  '/fonts/bagel/': path.join(ROOT, 'node_modules/@fontsource/bagel-fat-one/files'),
-  '/fonts/familjen/': path.join(ROOT, 'node_modules/@fontsource-variable/familjen-grotesk/files'),
+  '/fonts/': path.join(ROOT, 'node_modules/@fontsource-variable/archivo/files'),
 };
 
 const server = createServer(async (req, res) => {
@@ -34,7 +33,7 @@ const server = createServer(async (req, res) => {
       'referrer-policy': 'no-referrer',
     });
     res.end(body);
-  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Hier ist nichts. Nicht mal eine Taube.'); }
+  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Hier ist nichts.'); }
 });
 
 const rooms = new Map();

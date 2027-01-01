@@ -19,16 +19,17 @@ Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hin
 **Klassisch** (Standard): kaufen, Miete kassieren, ganze Viertel sammeln, gleichmäßig ausbauen,
 verpfänden, handeln, versteigern.
 
+Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegenangebot.
+
 **Pariser Chaos**: zusätzlich mit allem, was unten steht.
 
 ## Besonderheiten im Pariser Chaos
 
-- **Taube Jacqueline** setzt sich jede Runde auf ein Feld; dort gibt es keine Miete.
+- **Tauben** setzen sich jede Runde auf ein Feld; dort gibt es keine Miete.
 - **Kreisel am Triumphbogen**: raus per Pasch, Taxi oder Geduld.
 - **Métro**: auf jeder Station einmal umsteigen.
 - **Eiffelturm und Louvre**: Die Schlange wächst, wer landet, zahlt alles.
 - **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt, **C'est la vie**-Karten.
-- Live-Auktionen, Handel, Chat, Sprüche, Tageszeiten.
 - Verbindung weg? Neu laden genügt. Nach 20 Sekunden übernimmt der Autopilot, bis du zurück bist.
 
 ## Aufbau
@@ -37,10 +38,10 @@ verpfänden, handeln, versteigern.
 | --- | --- |
 | `shared/board.js` | Felder, Preise, Figuren, Gegenstände, Brettform |
 | `server/engine.js` | Spielregeln, ohne Netzwerk |
-| `server/cards.js` | Ereigniskarten: hier neue Witze ergänzen |
+| `server/cards.js` | Ereigniskarten: hier neue Karten ergänzen |
 | `server/bot.js` | Computergegner und Autopilot |
 | `server/room.js`, `server/index.js` | Räume, Verbindungen, Webserver |
-| `public/` | Oberfläche, Zeichnungen, Geräusche |
+| `public/` | Oberfläche, Zeichnungen, Stadtplan, Geräusche |
 
 Tests: `npm test`
 

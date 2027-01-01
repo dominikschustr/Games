@@ -8,7 +8,7 @@ const MAX_PLAYERS = 8;
 const OFFLINE_MS = 20_000;   // danach übernimmt der Autopilot
 const IDLE_MS = 120_000;     // Spieler ist da, tut aber nichts
 const EMPTY_MS = 30 * 60_000;
-const BOT_NAMES = ['Monsieur Robot', 'Madame Modem', 'Jean-Blech', 'Blech-Marie', 'Robo-Pierre', 'Kabel-Colette', 'Chip Chantal'];
+const BOT_NAMES = ['Margaux', 'Lucien', 'Camille', 'Bastien', 'Inès', 'Théo', 'Colette'];
 const MONEY = [800, 1200, 1800, 2500];
 const ROUNDS = [15, 25, 40, 0];
 
@@ -119,14 +119,14 @@ export class Room {
     switch (m.t) {
       case 'bot': {
         if (this.game || this.seats.length >= MAX_PLAYERS) return;
-        const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) || 'Ersatzroboter';
+        const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) || 'Gaspard';
         this.seats.push({ id: randomBytes(5).toString('hex'), name, char: this.freeChar(), bot: true });
         return this.broadcast();
       }
       case 'kick': {
         const s = this.seats.find((x) => x.id === m.id);
         if (this.game || !s || s === seat) return;
-        s.ws?.send(JSON.stringify({ t: 'error', text: 'Du wurdest aus dem Raum komplimentiert.', fatal: true }));
+        s.ws?.send(JSON.stringify({ t: 'error', text: 'Du wurdest aus dem Raum entfernt.', fatal: true }));
         return this.remove(s);
       }
       case 'settings': {

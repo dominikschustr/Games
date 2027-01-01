@@ -129,7 +129,7 @@ export class Game {
       if (to) this.money(this.player(to), amount);
     } else {
       this.turn.debt = { amount, to, why };
-      this.say(`${p.name} schuldet ${amount} ₣ und ist gerade klamm.`, p.id);
+      this.say(`${p.name} schuldet ${amount} € und muss Geld auftreiben.`, p.id);
     }
   }
   settle() {
@@ -137,7 +137,7 @@ export class Game {
     if (!d || p.money < d.amount) return;
     this.turn.debt = null;
     this.charge(p, d.amount, d.to);
-    this.say(`${p.name} hat die Schulden bezahlt. Puh.`, p.id);
+    this.say(`${p.name} hat die Schulden bezahlt.`, p.id);
     this.advance();
   }
 
@@ -152,7 +152,7 @@ export class Game {
     this.emit('move', { p: p.id, path });
     if (dir > 0 && path.includes(0)) {
       this.money(p, SALARY);
-      this.say(`${p.name} rollt durch die Gare du Nord und kassiert ${SALARY} ₣.`, p.id);
+      this.say(`${p.name} rollt durch die Gare du Nord und kassiert ${SALARY} €.`, p.id);
     }
     this.land(p);
   }
@@ -163,13 +163,13 @@ export class Game {
     this.turn.again = false;
     this.emit('jump', { p: p.id, to: JAM });
     this.emit('jam', { p: p.id });
-    this.say(`${p.name} steckt im Kreisel am Triumphbogen fest. Hup, hup!`, p.id);
+    this.say(`${p.name} steckt im Kreisel am Triumphbogen fest.`, p.id);
   }
 
   giveItem(p, id = this.pick(Object.keys(ITEMS))) {
     if (p.items.length >= MAX_ITEMS) {
       this.money(p, 40);
-      this.say(`${p.name} hat die Taschen voll und verkauft den Fund für 40 ₣.`, p.id);
+      this.say(`${p.name} hat die Taschen voll und verkauft den Fund für 40 €.`, p.id);
       return;
     }
     p.items.push(id);
@@ -187,13 +187,13 @@ export class Game {
     }
     if (t.type === 'card') this.drawCard(p);
     else if (t.type === 'market') {
-      if (this.classic) { this.money(p, FOUND_MONEY); this.say(`${p.name} verkauft Omas Lampe auf dem Flohmarkt für ${FOUND_MONEY} ₣.`, p.id); }
+      if (this.classic) { this.money(p, FOUND_MONEY); this.say(`${p.name} macht auf dem Flohmarkt ${FOUND_MONEY} € Gewinn.`, p.id); }
       else this.giveItem(p);
     }
     else if (t.type === 'jam') this.jam(p);
     else if (t.type === 'ticket') {
       const fee = Math.max(40, Math.round(p.money * 0.1));
-      this.say(`${p.name} hat falsch geparkt: ${fee} ₣ Strafe.`, p.id);
+      this.say(`${p.name} hat falsch geparkt: ${fee} € Strafe.`, p.id);
       this.charge(p, fee, null, 'Strafzettel');
     } else if (t.type === 'thief') this.thief(p);
   }
@@ -206,28 +206,28 @@ export class Game {
     const loot = Math.min(60, from.money);
     this.money(from, -loot);
     this.money(to, loot);
-    this.emit('note', { icon: '🕶️', text: `Der Taschendieb klaut ${from.name} ${loot} ₣ und steckt sie ${to.name} zu.` });
-    this.say(`Taschendieb: ${loot} ₣ wandern von ${from.name} zu ${to.name}.`, p.id);
+    this.emit('note', { text: `Der Taschendieb klaut ${from.name} ${loot} € und steckt sie ${to.name} zu.` });
+    this.say(`Taschendieb: ${loot} € wandern von ${from.name} zu ${to.name}.`, p.id);
   }
 
   payRent(p, i) {
     const s = this.tiles[i], owner = this.player(s.owner);
     let r = this.rent(i);
     if (!r) {
-      const why = s.pawned ? 'Verpfändet' : this.pigeon === i ? 'Jacqueline hat alles vollgekleckert' : 'Streik';
+      const why = s.pawned ? 'Verpfändet' : this.pigeon === i ? 'Taubenplage' : 'Streik';
       this.say(`${why}: ${p.name} zahlt bei ${owner.name} keine Miete.`, p.id);
       return;
     }
-    if (p.stink) { r *= 2; p.stink = false; this.say(`${p.name} müffelt nach Käse und zahlt doppelt.`, p.id); }
+    if (p.stink) { r *= 2; p.stink = false; this.say(`${p.name} hat das Inkasso im Nacken und zahlt doppelt.`, p.id); }
     if (TILES[i].type === 'trap') s.queue = QUEUE_START;
     if (p.shield) {
       p.shield = false;
-      this.emit('note', { icon: '🧤', text: `${p.name} steht hinter einer unsichtbaren Wand. ${owner.name} bekommt nichts.` });
-      this.say(`${p.name} spielt Pantomime statt ${r} ₣ zu zahlen.`, p.id);
+      this.emit('note', { text: `${p.name} zeigt den VIP-Pass. ${owner.name} bekommt nichts.` });
+      this.say(`${p.name} nutzt den VIP-Pass und spart ${r} €.`, p.id);
       return;
     }
     this.emit('rent', { p: p.id, to: owner.id, amt: r, tile: i });
-    this.say(`${p.name} zahlt ${r} ₣ an ${owner.name} (${TILES[i].name}).`, p.id);
+    this.say(`${p.name} zahlt ${r} € an ${owner.name} (${TILES[i].name}).`, p.id);
     this.charge(p, r, owner.id, `Miete für ${TILES[i].name}`);
   }
 
@@ -240,7 +240,7 @@ export class Game {
       }
     }
     const c = CARDS[this.deck.pop()];
-    this.emit('card', { p: p.id, icon: c.icon, title: c.title, text: c.text });
+    this.emit('card', { p: p.id, title: c.title, text: c.text });
     this.say(`${p.name}: ${c.title}`, p.id);
     c.run(this, p);
   }
@@ -271,7 +271,7 @@ export class Game {
     if (to === this.pigeon) return;
     this.pigeon = to;
     this.emit('pigeon', { to });
-    if (to !== null) this.say(`Taube Jacqueline landet auf ${TILES[to].name}. Keine Miete dort!`);
+    if (to !== null) this.say(`Taubenplage bei ${TILES[to].name}: dort gibt es keine Miete.`);
   }
   startEvent(id, until = this.round) {
     const ev = { id, until };
@@ -280,7 +280,7 @@ export class Game {
     this.event = ev;
     const w = WORLD_EVENTS[id];
     const text = ev.group ? `${w.text} ${GROUPS[ev.group].name}.` : w.text;
-    this.emit('world', { icon: w.icon, title: w.name, text });
+    this.emit('world', { title: w.name, text });
     this.say(`${w.name}${w.name.endsWith('!') ? '' : ':'} ${text}`);
   }
   finish() {
@@ -290,7 +290,7 @@ export class Game {
     this.auction = null;
     this.trades = [];
     this.emit('win', { p: this.winner });
-    this.say(`${ranking[0].name} gewinnt und gehört jetzt praktisch zum Stadtbild!`, this.winner);
+    this.say(`${ranking[0].name} gewinnt. Paris hat einen neuen Besitzer.`, this.winner);
   }
 
   goBroke(p, creditor = null) {
@@ -307,7 +307,7 @@ export class Game {
     if (this.pigeon !== null && this.tiles[this.pigeon].owner === null) this.movePigeon(null);
     this.trades = this.trades.filter((t) => t.from !== p.id && t.to !== p.id);
     this.emit('broke', { p: p.id });
-    this.say(`${p.name} ist pleite und verkauft jetzt Schlüsselanhänger am Trocadéro.`, p.id);
+    this.say(`${p.name} ist pleite.`, p.id);
     if (this.alive.length <= 1) return this.finish();
     if (wasCur) this.nextTurn();
   }
@@ -333,8 +333,8 @@ export class Game {
       const w = this.player(a.bidder);
       this.money(w, -a.bid);
       this.take(w, a.tile);
-      this.say(`${w.name} ersteigert ${TILES[a.tile].name} für ${a.bid} ₣.`, w.id);
-    } else this.say(`Niemand will ${TILES[a.tile].name}. Peinlich.`);
+      this.say(`${w.name} ersteigert ${TILES[a.tile].name} für ${a.bid} €.`, w.id);
+    } else this.say(`Niemand will ${TILES[a.tile].name}.`);
     this.advance();
   }
   take(p, i) {
@@ -342,7 +342,7 @@ export class Game {
     this.emit('buy', { p: p.id, tile: i });
     const g = TILES[i].group;
     if (g && this.ownedInGroup(p.id, g) === 3) {
-      this.emit('note', { icon: '👑', text: `${p.name} gehört jetzt komplett: ${GROUPS[g].name}!` });
+      this.emit('note', { text: `${p.name} gehört jetzt komplett: ${GROUPS[g].name}!` });
     }
   }
 
@@ -412,7 +412,7 @@ const ACTIONS = {
         g.walk(p, d[0] + d[1]);
       } else {
         p.stuck--;
-        g.say(p.stuck ? `${p.name} dreht noch eine Runde im Kreisel.` : `${p.name} sieht endlich eine Lücke. Nächste Runde geht es weiter.`, p.id);
+        g.say(p.stuck ? `${p.name} steckt weiter im Kreisel.` : `${p.name} kommt frei und fährt nächste Runde weiter.`, p.id);
       }
       return g.advance();
     }
@@ -430,7 +430,7 @@ const ACTIONS = {
     need(p.money >= TAXI, 'Dafür reicht dein Geld nicht.');
     p.stuck = 0;
     g.money(p, -TAXI);
-    g.say(`${p.name} lässt sich per Taxi aus dem Kreisel hupen.`, p.id);
+    g.say(`${p.name} nimmt ein Taxi aus dem Kreisel.`, p.id);
   } },
   buy: { turn: true, phases: ['buy'], run(g, p) {
     const i = g.turn.buy, price = TILES[i].price;
@@ -438,7 +438,7 @@ const ACTIONS = {
     g.turn.buy = null;
     g.money(p, -price);
     g.take(p, i);
-    g.say(`${p.name} kauft ${TILES[i].name} für ${price} ₣.`, p.id);
+    g.say(`${p.name} kauft ${TILES[i].name} für ${price} €.`, p.id);
     g.advance();
   } },
   pass: { turn: true, phases: ['buy'], run(g, p) {
@@ -508,10 +508,10 @@ const ACTIONS = {
     g.say(`${p.name} löst ${TILES[tile].name} wieder aus.`, p.id);
   } },
   clean: { phases: ['roll', 'end', 'buy', 'metro'], run(g, p) {
-    need(g.pigeon !== null && g.tiles[g.pigeon].owner === p.id, 'Jacqueline sitzt nicht bei dir.');
+    need(g.pigeon !== null && g.tiles[g.pigeon].owner === p.id, 'Bei dir sitzen keine Tauben.');
     need(p.money >= CLEANING, 'Dafür reicht dein Geld nicht.');
     g.money(p, -CLEANING);
-    g.say(`${p.name} verscheucht Jacqueline und wischt auf.`, p.id);
+    g.say(`${p.name} vertreibt die Tauben.`, p.id);
     g.movePigeon(null);
   } },
   item: { turn: true, phases: ['roll', 'end'], run(g, p, a) {
@@ -523,7 +523,7 @@ const ACTIONS = {
     }
     if (a.item === 'crumbs') {
       need(int(a.tile, 0, TILES.length - 1) && g.tiles[a.tile].owner !== null, 'Dort wohnt niemand.');
-      need(a.tile !== g.pigeon, 'Jacqueline sitzt schon dort.');
+      need(a.tile !== g.pigeon, 'Dort sitzen die Tauben schon.');
     }
     if (a.item === 'stink') {
       const q = g.player(a.player);
@@ -542,11 +542,12 @@ const ACTIONS = {
   } },
   offer: { phases: NOT_AUCTION, run(g, p, a) {
     const t = { id: g.tradeSeq, from: p.id, to: a.to, give: side(a.give), get: side(a.get) };
-    need(a.to !== p.id, 'Selbstgespräche zählen nicht als Handel.');
+    need(a.to !== p.id, 'Du kannst nicht mit dir selbst handeln.');
     need(t.give.money + t.get.money + t.give.tiles.length + t.get.tiles.length > 0, 'Das Angebot ist leer.');
     need(g.tradeValid(t), 'Dieses Angebot geht nicht auf.');
     g.trades = g.trades.filter((o) => !(o.from === t.from && o.to === t.to));
     g.tradeSeq++;
+    p.offeredIn = g.round;
     g.trades.push(t);
     g.emit('offer', { p: p.id, to: t.to });
     g.say(`${p.name} macht ${g.player(t.to).name} ein Angebot.`, p.id);
@@ -562,14 +563,14 @@ const ACTIONS = {
     t.give.tiles.forEach((i) => g.take(p, i));
     t.get.tiles.forEach((i) => g.take(a, i));
     g.emit('deal', { p: p.id, to: a.id });
-    g.say(`Handschlag, Küsschen links, Küsschen rechts: ${a.name} und ${p.name} sind sich einig.`);
+    g.say(`Deal: ${a.name} und ${p.name} sind sich einig.`);
     g.settle();
   } },
   decline: { run(g, p, { id }) {
     const t = g.trades.find((o) => o.id === id && (o.to === p.id || o.from === p.id));
     need(t, 'Das Angebot gibt es nicht mehr.');
     g.trades = g.trades.filter((o) => o !== t);
-    g.say(t.to === p.id ? `${p.name} sagt: Non.` : `${p.name} zieht das Angebot zurück.`, p.id);
+    g.say(t.to === p.id ? `${p.name} lehnt das Angebot ab.` : `${p.name} zieht das Angebot zurück.`, p.id);
   } },
   bankrupt: { turn: true, phases: ['debt'], run(g, p) { g.goBroke(p, g.turn.debt.to); } },
   surrender: { phases: NOT_AUCTION, run(g, p) { g.goBroke(p, g.cur === p ? g.turn.debt?.to : null); } },
