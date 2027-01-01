@@ -17,7 +17,7 @@ test('Handeln geht auch, wenn man nicht am Zug ist; Gegenangebot ersetzt das alt
   assert.equal(g.trades.length, 1);
   g.act('b', { type: 'accept', id: g.trades[0].id });
   assert.equal(g.tiles[31].owner, 'b');
-  assert.equal(g.player('a').money, 1650);
+  assert.equal(g.player('a').money, 1950);
 });
 
 test('Computergegner bietet für den fehlenden Ort, aber nicht jede Runde', () => {

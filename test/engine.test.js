@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, RuleError, SALARY } from '../server/engine.js';
 import { decide } from '../server/bot.js';
-import { TILES, JAM, groupTiles, layout, STAGE } from '../shared/board.js';
+import { TILES, JAIL, groupTiles, layout, STAGE, tallStage } from '../shared/board.js';
 
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const mk = (n = 2, settings = {}, seed = 1) => {
   const clock = { t: 0 };
-  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'krone', bot: i > 0 })), { classic: false, ...settings }, { random: rng(seed), now: () => clock.t });
+  const g = new Game(Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, char: 'krone', bot: i > 0 })), { classic: false, money: 1200, ...settings }, { random: rng(seed), now: () => clock.t });
   g.clock = clock;
   return g;
 };
@@ -15,11 +15,13 @@ const dice = (g, ...v) => { g.die = () => v.shift(); };
 const own = (g, pid, ...ids) => ids.forEach((i) => { g.tiles[i].owner = pid; });
 const broken = (fn) => assert.throws(fn, RuleError);
 
-test('Brett: 32 Felder, die sich nicht überlappen', () => {
-  assert.equal(TILES.length, 32);
-  const p = layout();
-  for (let i = 0; i < 32; i++) for (let j = i + 1; j < 32; j++) {
-    assert.ok(Math.abs(p[i].x - p[j].x) >= STAGE.tw || Math.abs(p[i].y - p[j].y) >= STAGE.th, `${i}/${j}`);
+test('Brett: 42 Felder, die sich nicht überlappen', () => {
+  assert.equal(TILES.length, 42);
+  for (const g of [STAGE, tallStage(375, 600)]) {
+    const p = layout(g);
+    for (let i = 0; i < 42; i++) for (let j = i + 1; j < 42; j++) {
+      assert.ok(Math.abs(p[i].x - p[j].x) >= g.tw || Math.abs(p[i].y - p[j].y) >= g.th, `${i}/${j}`);
+    }
   }
 });
 
@@ -48,7 +50,7 @@ test('Nur wer dran ist, darf handeln; unbekannte Aktionen werden abgewiesen', ()
   broken(() => g.act('fremd', { type: 'roll' }));
 });
 
-test('Pasch gibt Extrawurf, dritter Pasch führt in den Kreisel', () => {
+test('Pasch gibt Extrawurf, dritter Pasch führt ins Gefängnis', () => {
   const g = mk();
   g.settings.auctions = false;
   dice(g, 1, 1, 1, 1, 2, 2);
@@ -57,26 +59,62 @@ test('Pasch gibt Extrawurf, dritter Pasch führt in den Kreisel', () => {
   assert.equal(g.phase, 'roll');
   g.act('p0', { type: 'roll' });
   g.act('p0', { type: 'roll' });
-  assert.equal(g.players[0].pos, JAM);
+  assert.equal(g.players[0].pos, JAIL);
   assert.equal(g.phase, 'end');
 });
 
-test('Kreisel: Taxi befreit, sonst höchstens zwei Fehlversuche', () => {
-  const g = mk();
-  const p = g.players[0];
-  p.pos = JAM; p.stuck = 2;
-  dice(g, 1, 2);
+test('Gefängnis: Kaution, Anwalt, Pasch oder drei Versuche', () => {
+  const g = mk(), p = g.players[0];
+  const again = () => { g.idx = 0; g.phase = 'roll'; };
+  g.arrest(p);
+  for (const left of [2, 1, 0]) {
+    dice(g, 1, 2);
+    g.act('p0', { type: 'roll' });
+    assert.deepEqual([p.stuck, p.pos, g.phase], [left, JAIL, 'end']);
+    again();
+  }
+  g.arrest(p);
+  g.act('p0', { type: 'bail' });
+  assert.deepEqual([p.stuck, p.money, g.pot, g.phase], [0, 1150, 50, 'roll']);
+  g.arrest(p);
+  broken(() => g.act('p0', { type: 'lawyer' }));
+  p.passes = 1;
+  g.act('p0', { type: 'lawyer' });
+  assert.deepEqual([p.stuck, p.passes], [0, 0]);
+  g.arrest(p);
+  g.land = () => {};
+  dice(g, 2, 2);
   g.act('p0', { type: 'roll' });
-  assert.deepEqual([p.stuck, p.pos, g.phase], [1, JAM, 'end']);
-  g.idx = 0; g.phase = 'roll';
-  g.act('p0', { type: 'taxi' });
+  assert.deepEqual([p.stuck, p.pos, g.phase], [0, JAIL + 4, 'end']);
+});
+
+test('Razzia verhaftet, Landen im Gefängnis ist nur Besuch', () => {
+  const g = mk(), p = g.players[0], at = (type) => TILES.findIndex((t) => t.type === type);
+  p.pos = JAIL; g.land(p);
   assert.equal(p.stuck, 0);
-  assert.equal(g.phase, 'roll');
+  p.pos = at('police'); g.land(p);
+  assert.deepEqual([p.stuck, p.pos], [3, JAIL]);
+});
+
+test('Seine-Boot bringt zum nächsten Wahrzeichen', () => {
+  const g = mk(), p = g.players[0];
+  p.pos = TILES.findIndex((t) => t.type === 'boat');
+  g.land(p);
+  assert.equal(TILES[p.pos].name, 'Louvre');
+  assert.equal(g.turn.buy, p.pos);
+});
+
+test('Strafen füllen den Topf, der Park zahlt ihn aus', () => {
+  const g = mk(), p = g.players[0], at = (type) => TILES.findIndex((t) => t.type === type);
+  p.pos = at('ticket'); g.land(p);
+  assert.deepEqual([p.money, g.pot], [1080, 120]);
+  p.pos = at('park'); g.land(p);
+  assert.deepEqual([p.money, g.pot], [1200, 0]);
 });
 
 test('Gehalt beim Überqueren des Bahnhofs', () => {
   const g = mk();
-  g.players[0].pos = 30;
+  g.players[0].pos = 40;
   dice(g, 1, 2);
   g.act('p0', { type: 'roll' });
   assert.equal(g.players[0].money, 1200 + SALARY);
@@ -99,19 +137,19 @@ test('Ausbau: zwei Karten für Stufe 2, alle drei für mehr', () => {
 test('Schulden: Verpfänden bezahlt automatisch, sonst Pleite und Erbe', () => {
   const g = mk(3);
   const p = g.players[0];
-  own(g, 'p1', 31); own(g, 'p0', 28);
-  p.pos = 28; p.money = 10;
-  g.walk(p, 3); g.advance();
+  own(g, 'p1', 41); own(g, 'p0', 39);
+  p.pos = 39; p.money = 10;
+  g.walk(p, 2); g.advance();
   assert.equal(g.phase, 'debt');
   broken(() => g.act('p0', { type: 'end' }));
-  g.act('p0', { type: 'pawn', tile: 28 });
+  g.act('p0', { type: 'pawn', tile: 39 });
   assert.equal(g.phase, 'end');
-  assert.equal(p.money, 10 + 175 - TILES[31].base);
-  g.phase = 'roll'; p.money = 0; p.pos = 28;
-  g.walk(p, 3); g.advance();
+  assert.equal(p.money, 10 + 185 - TILES[41].base);
+  g.phase = 'roll'; p.money = 0; p.pos = 39;
+  g.walk(p, 2); g.advance();
   g.act('p0', { type: 'bankrupt' });
   assert.equal(p.broke, true);
-  assert.equal(g.tiles[28].owner, 'p1');
+  assert.equal(g.tiles[39].owner, 'p1');
   assert.equal(g.cur.id, 'p1');
 });
 
@@ -186,12 +224,12 @@ test('Klassisch: keine Taube, Ereignisse, Gegenstände oder Umstiege', () => {
   for (let i = 0; i < 12; i++) g.newRound();
   assert.deepEqual([g.pigeon, g.event], [null, null]);
   const p = g.players[0];
-  p.pos = 9; g.land(p);
+  p.pos = 8; g.land(p);
   assert.deepEqual([p.items.length, p.money], [0, 1250]);
   p.pos = 5; g.land(p);
   assert.equal(g.turn.metro, false);
-  own(g, 'p1', 11); g.turn.dice = [3, 4];
-  assert.equal(g.rent(11), 56);
+  own(g, 'p1', 10); g.turn.dice = [3, 4];
+  assert.equal(g.rent(10), 56);
 });
 
 test('400 komplette Partien laufen ohne Fehler bis zum Ende', () => {

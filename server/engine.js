@@ -1,11 +1,12 @@
 // Spielregeln. Kennt weder Netzwerk noch Zeitgeber, damit sie sich testen lassen.
 import {
-  TILES, GROUPS, METROS, JAM, LEVELS, LEVEL_FACTOR, METRO_FARE, ITEMS, WORLD_EVENTS, groupTiles,
+  TILES, GROUPS, METROS, JAIL, LEVELS, LEVEL_FACTOR, METRO_FARE, ITEMS, WORLD_EVENTS, groupTiles,
 } from '../shared/board.js';
 import { CARDS } from './cards.js';
 
 export const SALARY = 200;
-export const TAXI = 60;
+export const BAIL = 50;
+const JAIL_TRIES = 3;
 export const CLEANING = 30;
 const MAX_ITEMS = 3;
 const QUEUE_START = 30;
@@ -23,10 +24,10 @@ export class Game {
   constructor(players, settings = {}, { random = Math.random, now = Date.now } = {}) {
     this.random = random;
     this.now = now;
-    this.settings = { money: 1200, rounds: 25, auctions: true, classic: true, ...settings };
+    this.settings = { money: 1500, rounds: 25, auctions: true, classic: true, ...settings };
     this.players = players.map((p) => ({
       id: p.id, name: p.name, char: p.char, bot: !!p.bot,
-      money: this.settings.money, pos: 0, stuck: 0, items: [], shield: false, stink: false, broke: false,
+      money: this.settings.money, pos: 0, stuck: 0, passes: 0, items: [], shield: false, stink: false, broke: false,
     }));
     this.tiles = TILES.map((t) => ({
       owner: null, level: 0, pawned: false, ...(t.type === 'trap' ? { queue: QUEUE_START } : {}),
@@ -38,6 +39,7 @@ export class Game {
     this.auction = null;
     this.trades = [];
     this.tradeSeq = 1;
+    this.pot = 0;
     this.pigeon = null;
     this.event = null;
     this.deck = [];
@@ -127,6 +129,7 @@ export class Game {
     if (p.money >= amount) {
       this.money(p, -amount);
       if (to) this.money(this.player(to), amount);
+      else this.pot += amount;
     } else {
       this.turn.debt = { amount, to, why };
       this.say(`${p.name} schuldet ${amount} € und muss Geld auftreiben.`, p.id);
@@ -157,13 +160,25 @@ export class Game {
     this.land(p);
   }
 
-  jam(p) {
-    p.pos = JAM;
-    p.stuck = 2;
+  sail(p) {
+    const n = TILES.length, from = p.pos;
+    let to = from;
+    do to = (to + 1) % n; while (TILES[to].type !== 'trap');
+    p.pos = to;
+    this.emit('jump', { p: p.id, to });
+    this.say(`${p.name} fährt mit dem Boot: ${TILES[to].name}.`, p.id);
+    if (to < from) this.money(p, SALARY);
+    this.land(p);
+  }
+
+  arrest(p) {
+    p.pos = JAIL;
+    p.stuck = JAIL_TRIES;
     this.turn.again = false;
-    this.emit('jump', { p: p.id, to: JAM });
-    this.emit('jam', { p: p.id });
-    this.say(`${p.name} steckt im Kreisel am Triumphbogen fest.`, p.id);
+    this.turn.extra = 0;
+    this.emit('jump', { p: p.id, to: JAIL });
+    this.emit('jail', { p: p.id });
+    this.say(`${p.name} wird verhaftet und sitzt in La Santé.`, p.id);
   }
 
   giveItem(p, id = this.pick(Object.keys(ITEMS))) {
@@ -190,24 +205,20 @@ export class Game {
       if (this.classic) { this.money(p, FOUND_MONEY); this.say(`${p.name} macht auf dem Flohmarkt ${FOUND_MONEY} € Gewinn.`, p.id); }
       else this.giveItem(p);
     }
-    else if (t.type === 'jam') this.jam(p);
+    else if (t.type === 'boat') this.sail(p);
+    else if (t.type === 'police') this.arrest(p);
+    else if (t.type === 'jail') this.say(`${p.name} ist im Gefängnis nur zu Besuch.`, p.id);
     else if (t.type === 'ticket') {
       const fee = Math.max(40, Math.round(p.money * 0.1));
       this.say(`${p.name} hat falsch geparkt: ${fee} € Strafe.`, p.id);
       this.charge(p, fee, null, 'Strafzettel');
-    } else if (t.type === 'thief') this.thief(p);
-  }
-
-  thief(p) {
-    const others = this.alive.filter((q) => q !== p).sort((a, b) => a.money - b.money);
-    if (!others.length) return;
-    const poorest = others[0], richest = others.at(-1);
-    const [from, to] = p.money <= poorest.money ? [richest, p] : [p, poorest];
-    const loot = Math.min(60, from.money);
-    this.money(from, -loot);
-    this.money(to, loot);
-    this.emit('note', { text: `Der Taschendieb klaut ${from.name} ${loot} € und steckt sie ${to.name} zu.` });
-    this.say(`Taschendieb: ${loot} € wandern von ${from.name} zu ${to.name}.`, p.id);
+    } else if (t.type === 'park') {
+      const win = this.pot;
+      this.pot = 0;
+      this.money(p, win);
+      if (win) this.emit('note', { text: `${p.name} räumt den Topf im Jardin du Luxembourg ab: ${win} €.` });
+      this.say(win ? `${p.name} bekommt den Topf mit ${win} €.` : `${p.name} ruht sich im Jardin du Luxembourg aus. Der Topf ist leer.`, p.id);
+    }
   }
 
   payRent(p, i) {
@@ -303,7 +314,7 @@ export class Game {
       if (!heir) s.pawned = false;
     }
     if (heir) this.money(heir, p.money);
-    p.money = 0; p.items = []; p.broke = true; p.stuck = 0; p.shield = false;
+    p.money = 0; p.items = []; p.passes = 0; p.broke = true; p.stuck = 0; p.shield = false;
     if (this.pigeon !== null && this.tiles[this.pigeon].owner === null) this.movePigeon(null);
     this.trades = this.trades.filter((t) => t.from !== p.id && t.to !== p.id);
     this.emit('broke', { p: p.id });
@@ -387,7 +398,7 @@ export class Game {
         tradable: s.owner !== null && this.tradable(s.owner, i),
       })),
       cur: this.cur.id, phase: this.phase, round: this.round, maxRounds: this.settings.rounds,
-      turn: this.turn, pigeon: this.pigeon, event: this.event, winner: this.winner, log: this.log.slice(-50),
+      pot: this.pot, turn: this.turn, pigeon: this.pigeon, event: this.event, winner: this.winner, log: this.log.slice(-50),
       auction: this.auction && { ...this.auction, left: Math.max(0, this.auction.endsAt - this.now()) },
       trades: this.trades.filter((t) => t.from === pid || t.to === pid),
     };
@@ -408,29 +419,36 @@ const ACTIONS = {
     if (p.stuck > 0) {
       if (dbl) {
         p.stuck = 0;
-        g.say(`Pasch! ${p.name} findet die Ausfahrt.`, p.id);
+        g.say(`Pasch! ${p.name} ist frei.`, p.id);
         g.walk(p, d[0] + d[1]);
       } else {
         p.stuck--;
-        g.say(p.stuck ? `${p.name} steckt weiter im Kreisel.` : `${p.name} kommt frei und fährt nächste Runde weiter.`, p.id);
+        g.say(p.stuck ? `${p.name} bleibt im Gefängnis. Noch ${p.stuck} ${p.stuck === 1 ? 'Versuch' : 'Versuche'}.` : `${p.name} hat die Strafe abgesessen und ist nächste Runde frei.`, p.id);
       }
       return g.advance();
     }
     if (dbl && ++g.turn.doubles === 3) {
-      g.say(`Dritter Pasch! Viel zu schnell, ${p.name}.`, p.id);
-      g.jam(p);
+      g.say(`Dritter Pasch in Folge. Das sieht nach Betrug aus.`, p.id);
+      g.arrest(p);
       return g.advance();
     }
     g.turn.again = dbl;
     g.walk(p, d[0] + d[1]);
     g.advance();
   } },
-  taxi: { turn: true, phases: ['roll'], run(g, p) {
-    need(p.stuck > 0, 'Du steckst gar nicht fest.');
-    need(p.money >= TAXI, 'Dafür reicht dein Geld nicht.');
+  bail: { turn: true, phases: ['roll'], run(g, p) {
+    need(p.stuck > 0, 'Du sitzt gar nicht im Gefängnis.');
+    need(p.money >= BAIL, 'Dafür reicht dein Geld nicht.');
     p.stuck = 0;
-    g.money(p, -TAXI);
-    g.say(`${p.name} nimmt ein Taxi aus dem Kreisel.`, p.id);
+    g.charge(p, BAIL);
+    g.say(`${p.name} zahlt ${BAIL} € Kaution.`, p.id);
+  } },
+  lawyer: { turn: true, phases: ['roll'], run(g, p) {
+    need(p.stuck > 0, 'Du sitzt gar nicht im Gefängnis.');
+    need(p.passes > 0, 'Du hast keine Anwaltskarte.');
+    p.passes--;
+    p.stuck = 0;
+    g.say(`${p.name} kommt dank Anwalt sofort frei.`, p.id);
   } },
   buy: { turn: true, phases: ['buy'], run(g, p) {
     const i = g.turn.buy, price = TILES[i].price;
@@ -518,7 +536,7 @@ const ACTIONS = {
     const k = p.items.indexOf(a.item);
     need(k >= 0, 'Das hast du nicht in der Tasche.');
     if (a.item === 'scooter') {
-      need(g.phase === 'roll' && !p.stuck, 'Der E-Scooter geht nur vor dem Würfeln und nicht im Kreisel.');
+      need(g.phase === 'roll' && !p.stuck, 'Der E-Scooter geht nur vor dem Würfeln und nicht im Gefängnis.');
       need(int(a.steps, 1, 6), 'Wähle 1 bis 6 Felder.');
     }
     if (a.item === 'crumbs') {
@@ -529,7 +547,7 @@ const ACTIONS = {
       const q = g.player(a.player);
       need(q && q !== p && !q.broke, 'Wähle einen Mitspieler.');
     }
-    if (a.item === 'espresso') need(!p.stuck, 'Koffein hilft im Stau leider nicht.');
+    if (a.item === 'espresso') need(!p.stuck, 'Im Gefängnis gibt es keinen Espresso.');
     p.items.splice(k, 1);
     g.emit('use', { p: p.id, item: a.item });
     g.say(`${p.name} benutzt: ${ITEMS[a.item].name}.`, p.id);

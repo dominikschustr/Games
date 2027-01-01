@@ -1,5 +1,5 @@
 import {
-  TILES, GROUPS, CHARACTERS, ITEMS, LEVELS, LEVEL_FACTOR, METROS, METRO_FARE, WORLD_EVENTS, STAGE, layout, groupTiles,
+  TILES, GROUPS, CHARACTERS, ITEMS, LEVELS, LEVEL_FACTOR, METROS, METRO_FARE, WORLD_EVENTS, STAGE, tallStage, layout, groupTiles,
 } from '/shared/board.js';
 import { figure, avatar, icon, building, cityMap } from '/art.js';
 import { sfx, isMuted, toggleMute } from '/sound.js';
@@ -13,7 +13,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMOTES = ['Starker Zug', 'Oh là là', 'Autsch', 'Deal?', 'Beeil dich', 'Merci'];
 
 const app = $('#app'), dialogRoot = $('#dialog-root');
-const pos = layout();
+let geo = STAGE, pos = layout(), tall = false;
 let ws, me = null, room = null, game = null, chat = [], screen = '', unread = 0;
 let tab = 'own', queue = [], playing = false, retry = 0, left = false;
 const saved = localStorage.getItem('pip-char');
@@ -48,7 +48,7 @@ function receive(m) {
   } else if (m.t === 'state') { queue.push(m); play(); }
   else if (m.t === 'chat') {
     chat.push(m.msg);
-    if (tab !== 'chat' && m.msg.id !== me) unread++;
+    if ((tab !== 'chat' || (tall && !$('.sheet-open'))) && m.msg.id !== me) unread++;
     renderChat();
   } else if (m.t === 'emote') bubble(m.id, EMOTES[m.n] || EMOTES[0]);
   else if (m.t === 'error') {
@@ -93,10 +93,10 @@ async function animate(e) {
   switch (e.k) {
     case 'dice': hideActions(); sfx.dice(); await rollDice(e.d); break;
     case 'move':
-      for (const i of e.path) { shown[e.p] = i; placeTokens(e.p); sfx.step(); await wait(calm ? 30 : 165); }
+      for (const i of e.path) { shown[e.p] = i; placeTokens(); sfx.step(); await wait(calm ? 30 : 165); }
       await wait(150); break;
-    case 'jump': shown[e.p] = e.to; placeTokens(e.p); await wait(500); break;
-    case 'jam': sfx.horn(); toast(`${p.name} steckt im Kreisel fest.`); break;
+    case 'jump': shown[e.p] = e.to; placeTokens(); await wait(500); break;
+    case 'jail': sfx.siren(); await showCard({ title: 'Verhaftet', text: `${p.name} sitzt jetzt in La Santé.` }, avatar(p.char) + `<b>${esc(p.name)}</b>`, 1900, 'arrest'); break;
     case 'money': floatMoney(e); if (mine) (e.amt > 0 ? sfx.coin : sfx.pay)(); await wait(120); break;
     case 'card': sfx.card(); await showCard(e, avatar(p.char) + `<b>${esc(p.name)}</b>`, 2500); break;
     case 'world': sfx.world(); await showCard(e, '<b>Eilmeldung</b>', 2500, 'news'); break;
@@ -174,7 +174,7 @@ function renderLobby() {
           <h2>Freunde einladen</h2>
           <div class="invite"><output>${esc(room.code.toUpperCase())}</output><button class="btn ghost" data-copy>Link kopieren</button></div>
           <h3>Spielart</h3><div class="seg">${opt('classic', true, 'Klassisch')}${opt('classic', false, 'Pariser Chaos')}</div><p class="muted hint">${s.classic ? 'Kaufen, ganze Gruppen sammeln, gleichmäßig ausbauen.' : 'Mit Stadtereignissen, Gegenständen und Métro-Umstieg.'}</p>
-          <h3>Startgeld</h3><div class="seg">${[800, 1200, 1800, 2500].map((v) => opt('money', v, fr(v))).join('')}</div>
+          <h3>Startgeld</h3><div class="seg">${[1000, 1500, 2000, 3000].map((v) => opt('money', v, fr(v))).join('')}</div>
           <h3>Spieldauer</h3><div class="seg">${[[15, '15 Runden'], [25, '25 Runden'], [40, '40 Runden'], [0, 'Bis zur Pleite']].map(([v, l]) => opt('rounds', v, l)).join('')}</div>
           <h3>Nicht gekaufte Orte</h3><div class="seg">${opt('auctions', true, 'versteigern')}${opt('auctions', false, 'bleiben frei')}</div>
           ${host ? `<button class="btn big" data-start ${room.seats.length < 2 ? 'disabled' : ''}>${room.seats.length < 2 ? 'Es fehlt noch jemand' : 'Spiel starten'}</button>` : '<p class="waiting">Der Gastgeber startet das Spiel.</p>'}
@@ -190,9 +190,7 @@ async function copyLink() {
 
 // ---------- Spielfeld ----------
 function tileHtml(t) {
-  const p = pos[t.id];
-  const style = `left:${p.x - STAGE.tw / 2}px;top:${p.y - STAGE.th / 2}px;${t.group ? `--g:${GROUPS[t.group].color}` : ''}`;
-  const short = { 'Kreisel am Triumphbogen': 'Kreisel' }[t.name] || t.name;
+  const style = t.group ? `--g:${GROUPS[t.group].color}` : '', short = t.short || t.name;
   return `<button class="tile ${t.type}" data-tile="${t.id}" style="${style}" aria-label="${esc(t.name)}">${icon(t.icon)}<span class="lot"></span><span class="nm">${esc(short)}</span><span class="pr"></span><span class="own"></span></button>`;
 }
 
@@ -214,37 +212,45 @@ function buildGame() {
       <header class="side-head"><span class="round"></span><span class="tools"><button data-rules>Regeln</button><button data-mute></button><button data-quit>Aufgeben</button></span></header>
       <ul class="players"></ul>
       <button class="btn trade-btn" data-trade-open>Handeln</button>
-      <section class="bag"></section>
+      <div class="sheet"><section class="bag"></section>
       <section class="talk"><div class="tabs" role="tablist"><button role="tab" data-tab="own">Besitz</button><button role="tab" data-tab="log">Verlauf</button><button role="tab" data-tab="chat">Chat</button></div>
         <div class="feed"></div>
         <div class="emotes">${EMOTES.map((e, i) => `<button data-emote="${i}">${e}</button>`).join('')}</div>
-        <form class="chatform"><input maxlength="200" placeholder="Nachricht" aria-label="Nachricht" autocomplete="off"><button class="btn small">Senden</button></form></section>
+        <form class="chatform"><input maxlength="200" placeholder="Nachricht" aria-label="Nachricht" autocomplete="off"><button class="btn small">Senden</button></form></section></div>
+      <nav class="dock" aria-label="Spielmenü"><button data-sheet="own">Besitz</button><button data-sheet="log">Verlauf</button><button class="go" data-trade-open>Handeln</button><button data-sheet="chat">Chat</button><button data-rules>Regeln</button></nav>
     </aside></main>`;
   for (const p of game.players) shown[p.id] = p.pos;
   $('.chatform').onsubmit = (e) => { e.preventDefault(); const i = $('.chatform input'); if (i.value.trim()) { send({ t: 'chat', text: i.value }); i.value = ''; setTab('chat'); } };
   new ResizeObserver(fit).observe($('.board-wrap'));
   fit();
 }
+/** Am Handy und hochkant gehaltenen Tablet: eigenes Raster, das ohne Scrollen passt. */
 function fit() {
   const w = $('.board-wrap'), b = $('.stage-box'), s = $('.stage');
   if (!w) return;
-  const small = innerWidth < 900;
-  const k = small ? (innerWidth < 620 ? 0.74 : w.clientWidth / STAGE.w) : Math.min(w.clientWidth / STAGE.w, w.clientHeight / STAGE.h);
-  s.style.transform = `scale(${k})`;
-  b.style.width = `${STAGE.w * k}px`;
-  b.style.height = `${STAGE.h * k}px`;
-  placeActions();
-}
-function placeActions() {
-  const a = $('.actions'), w = $('.board-wrap');
-  if (!a) return;
-  if (innerWidth < 900) { a.style.cssText = ''; return; }
-  const r = w.getBoundingClientRect();
-  a.style.left = `${r.left + r.width / 2}px`;
-  a.style.top = `${r.top + r.height * 0.7}px`;
+  tall = innerWidth < 900 && innerHeight > innerWidth * 1.05;
+  $('.game').classList.toggle('tall', tall);
+  const W = w.clientWidth, H = w.clientHeight;
+  if (!W || !H) return;
+  geo = tall ? tallStage(W, H) : STAGE;
+  pos = layout(geo);
+  const k = tall ? 1 : Math.min(W / geo.w, H / geo.h);
+  s.style.cssText = `width:${geo.w}px;height:${geo.h}px;transform:scale(${k});--tw:${geo.tw}px;--th:${geo.th}px;--fs:${Math.max(8.5, Math.min(16, geo.tw * 0.2, tall && geo.th >= 47 ? geo.th * 0.2 : 99))}px`;
+  s.classList.toggle('flat', tall && geo.th < 47);
+  s.classList.toggle('tiny', tall && geo.th < 37);
+  b.style.width = `${geo.w * k}px`;
+  b.style.height = `${geo.h * k}px`;
+  const gx = geo.w / geo.cols + 2, gy = geo.h / geo.rows + 2;
+  $('.view').style.inset = `${gy}px ${gx}px`;
+  for (const t of TILES) { const e = $(`[data-tile="${t.id}"].tile`); e.style.left = `${pos[t.id].x - geo.tw / 2}px`; e.style.top = `${pos[t.id].y - geo.th / 2}px`; }
+  const a = $('.actions'), r = w.getBoundingClientRect();
+  a.style.left = `${r.left + W / 2}px`;
+  a.style.top = `${r.top + H * (tall ? 0.645 : innerHeight < 520 ? 0.5 : 0.7)}px`;
+  a.style.width = tall ? `${(W * 6) / 8 - 56}px` : '';
+  if (game) { placeTokens(); placePigeon(); }
 }
 
-function placeTokens(follow) {
+function placeTokens() {
   const by = {};
   for (const p of game.players) {
     const el = $(`[data-token="${p.id}"]`);
@@ -252,17 +258,14 @@ function placeTokens(follow) {
     el.hidden = p.broke;
     if (!p.broke) (by[shown[p.id]] ??= []).push(el);
   }
+  const gap = tall ? 15 : 27;
   for (const [i, els] of Object.entries(by)) {
     const t = pos[i];
     els.forEach((el, k) => {
-      const row = Math.floor(k / 3), inRow = Math.min(3, els.length - row * 3), off = ((k % 3) - (inRow - 1) / 2) * 27;
+      const row = Math.floor(k / 3), inRow = Math.min(3, els.length - row * 3), off = ((k % 3) - (inRow - 1) / 2) * gap;
       const flat = t.ny !== 0;
-      el.style.transform = `translate(${t.lx - t.nx * row * 26 + (flat ? off : 0)}px, ${t.ly - t.ny * row * 26 + (flat ? 0 : off)}px) translate(-50%, -50%)`;
+      el.style.transform = `translate(${t.lx - t.nx * row * gap + (flat ? off : 0)}px, ${t.ly - t.ny * row * gap + (flat ? 0 : off)}px) translate(-50%, -50%)`;
     });
-  }
-  if (follow && innerWidth < 900) {
-    const w = $('.board-wrap'), k = $('.stage-box').clientWidth / STAGE.w, t = pos[shown[follow]];
-    w.scrollTo({ left: t.x * k - w.clientWidth / 2, top: t.y * k - w.clientHeight / 2, behavior: 'smooth' });
   }
 }
 function placePigeon() {
@@ -295,7 +298,7 @@ function renderGame() {
     el.classList.toggle('hot', game.event?.id === 'fashion' && game.event.group === t.group);
     el.style.setProperty('--pc', o ? CHARACTERS[o.char].color : 'transparent');
     $('.own', el).innerHTML = o ? figure(o.char) : '';
-    $('.pr', el).innerHTML = !t.price ? '' : s.pawned ? 'verpfändet' : !o ? `${t.price} €` : `${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : `${s.rent} €`}`;
+    $('.pr', el).innerHTML = t.type === 'park' ? (game.pot ? `${game.pot} €` : '') : !t.price ? '' : s.pawned ? 'verpfändet' : !o ? `${t.price} €` : `${t.type === 'trap' && room.settings.classic ? '8 × Wurf' : `${s.rent} €`}`;
     const mark = $(`[data-mark="${t.id}"]`);
     if (mark) { mark.classList.toggle('on', !!o && !s.pawned); mark.style.setProperty('--pc', o ? CHARACTERS[o.char].color : ''); mark.classList.toggle('built', s.level > 0); }
     const lot = $('.lot', el);
@@ -306,9 +309,9 @@ function renderGame() {
       if (mark) $('.house', mark).innerHTML = s.level ? `<svg x="-22" y="-49" width="44" height="55" viewBox="0 0 64 80">${building(s.level).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>` : '';
     }
   }
-  placeTokens(game.cur);
+  placeTokens();
   placePigeon();
-  $$('.token').forEach((el) => el.classList.toggle('active', el.dataset.token === game.cur && game.phase !== 'over'));
+  $$('.token').forEach((el) => { el.classList.toggle('active', el.dataset.token === game.cur && game.phase !== 'over'); el.classList.toggle('jailed', byId(el.dataset.token).stuck > 0); });
   $('.round').textContent = `Runde ${Math.min(game.round, game.maxRounds || Infinity)}${game.maxRounds ? ` von ${game.maxRounds}` : ''}`;
   $('[data-mute]').textContent = isMuted() ? 'Ton an' : 'Ton aus';
   $('[data-quit]').textContent = game.phase === 'over' || byId(me)?.broke ? 'Verlassen' : 'Aufgeben';
@@ -317,7 +320,7 @@ function renderGame() {
   $('.players').innerHTML = game.players.map((p) => {
     const seat = room.seats.find((s) => s.id === p.id);
     const groups = Object.entries(GROUPS).map(([g, v]) => { const n = groupTiles(g).filter((i) => game.tiles[i].owner === p.id).length; return n ? `<i style="--g:${v.color}" title="${v.name}: ${n} von 3">${'<b></b>'.repeat(n)}</i>` : ''; }).join('');
-    const flags = [p.shield && 'VIP-Pass', p.stink && 'Inkasso', p.stuck && 'im Kreisel'].filter(Boolean).join(', ');
+    const flags = [p.shield && 'VIP-Pass', p.stink && 'Inkasso', p.stuck && 'im Gefängnis', p.passes && 'Anwaltskarte'].filter(Boolean).join(', ');
     const status = p.broke ? 'pleite' : !seat || !seat.online ? 'Autopilot' : `Vermögen ${fr(p.worth)}`;
     return `<li class="${p.id === game.cur && game.phase !== 'over' ? 'cur' : ''} ${p.broke ? 'broke' : ''}" data-player="${p.id}" style="--pc:${CHARACTERS[p.char].color}">${avatar(p.char)}
       <div><b>${esc(p.name)}${p.id === me ? ' <em>du</em>' : ''}</b><small>${status}${flags ? `, ${flags}` : ''}</small><span class="pips">${groups}</span></div>
@@ -326,6 +329,9 @@ function renderGame() {
   const tb = $('.trade-btn');
   tb.hidden = !canTradeAtAll();
   tb.disabled = game.phase === 'auction';
+  const go = $('.dock .go');
+  go.disabled = tb.hidden || tb.disabled;
+  if (tall) $('.players .cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   tb.textContent = game.trades.some((t) => t.from === me) ? 'Handeln (Angebot läuft)' : 'Handeln';
   renderBag();
   renderActions();
@@ -367,7 +373,7 @@ function renderActions() {
     const doing = { roll: 'ist dran', buy: 'überlegt zu kaufen', metro: 'wählt eine Métro', debt: 'treibt Geld auf', end: 'schließt den Zug ab' }[g.phase];
     h = `<p class="who">${avatar(cur.char)}<span><b>${esc(cur.name)}</b> ${doing}</span></p>`;
   } else if (g.phase === 'roll') {
-    h = p.stuck ? `<h2>Du steckst im Kreisel</h2><p>Ein Pasch befreit dich. Oder du zahlst ein Taxi.</p><div class="row">${btn('roll', 'Auf Pasch würfeln', 'big')}${btn('taxi', `Taxi für ${fr(60)}`, 'ghost', p.money < 60)}</div>`
+    h = p.stuck ? `<h2>Du sitzt im Gefängnis</h2><p>Würfle einen Pasch oder kauf dich frei. Noch ${p.stuck} ${p.stuck === 1 ? 'Versuch' : 'Versuche'}, danach kommst du raus.</p><div class="row">${btn('roll', 'Würfeln', 'big')}${p.passes ? btn('lawyer', 'Anwalt einsetzen') : ''}${btn('bail', `Kaution ${fr(50)}`, 'ghost', p.money < 50)}</div>`
       : `<h2>${g.turn.dice ? 'Noch ein Wurf' : 'Du bist dran'}</h2>${btn('roll', 'Würfeln', 'big')}`;
   } else if (g.phase === 'buy') {
     const t = TILES[g.turn.buy];
@@ -385,6 +391,12 @@ function renderActions() {
   TILES.forEach((t) => $(`[data-tile="${t.id}"]`).classList.toggle('buildable', mine && ['end', 'roll'].includes(g.phase) && !!g.tiles[t.id].can?.build && p.money >= g.tiles[t.id].can.build));
 }
 
+function openSheet(name) {
+  const g = $('.game');
+  g.classList.toggle('sheet-open', !!name);
+  if (name) setTab(name);
+  $$('[data-sheet]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sheet === name));
+}
 function setTab(t) { tab = t; if (t === 'chat') unread = 0; renderChat(); }
 function ownList() {
   const mine = TILES.filter((t) => game.tiles[t.id].owner === me);
@@ -396,7 +408,9 @@ function renderChat() {
   $('.talk').dataset.view = tab;
   const el = $('.feed');
   $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  $('[data-tab="chat"]').textContent = unread ? `Chat (${unread})` : 'Chat';
+  const open = $('.game').classList.contains('sheet-open');
+  for (const b of [$('[data-tab="chat"]'), $('[data-sheet="chat"]')]) b.textContent = unread ? `Chat (${unread})` : 'Chat';
+  if (tall && !open) return;
   el.innerHTML = tab === 'own' ? ownList() : tab === 'log'
     ? game.log.map((l) => `<p style="--pc:${l.pid ? CHARACTERS[byId(l.pid)?.char]?.color : '#8d9bb5'}">${esc(l.text)}</p>`).join('')
     : chat.length ? chat.map((m) => `<p class="msg" style="--pc:${CHARACTERS[m.char]?.color}"><b>${esc(m.name)}</b> ${esc(m.text)}</p>`).join('') : '<p class="muted">Noch keine Nachrichten.</p>';
@@ -435,7 +449,7 @@ function openTile(i) {
   dialogRoot.dataset.tile = i;
 }
 
-function pickSteps() { openDialog(`<h2>Wie weit fährst du?</h2><div class="row">${[1, 2, 3, 4, 5, 6].map((n) => { const t = TILES[(byId(me).pos + n) % 32]; return `<button class="btn ghost step" data-use="scooter" data-steps="${n}"><b>${n}</b> ${esc(t.name)}</button>`; }).join('')}</div>`); }
+function pickSteps() { openDialog(`<h2>Wie weit fährst du?</h2><div class="row">${[1, 2, 3, 4, 5, 6].map((n) => { const t = TILES[(byId(me).pos + n) % TILES.length]; return `<button class="btn ghost step" data-use="scooter" data-steps="${n}"><b>${n}</b> ${esc(t.name)}</button>`; }).join('')}</div>`); }
 function pickPlayer() { openDialog(`<h2>Wem schickst du das Inkasso?</h2><div class="row">${game.players.filter((p) => p.id !== me && !p.broke).map((p) => `<button class="btn ghost" data-use="stink" data-to="${p.id}">${avatar(p.char)} ${esc(p.name)}</button>`).join('')}</div>`); }
 function pickTile() {
   const list = TILES.filter((t) => { const o = game.tiles[t.id].owner; return o && o !== me && game.pigeon !== t.id; });
@@ -535,18 +549,20 @@ const showRules = () => openDialog(room.settings.classic ? `<h2>Regeln</h2><ul c
   <li><b>Kaufen:</b> Landest du auf einem freien Feld, kannst du es kaufen. Sonst wird es je nach Einstellung versteigert.</li>
   <li><b>Miete:</b> Wer bei anderen landet, zahlt. Mit der kompletten Gruppe gilt ohne Ausbau die doppelte Miete.</li>
   <li><b>Ausbauen:</b> Erst mit allen drei Orten einer Gruppe, und immer gleichmäßig: Kiosk, Café, Rooftop-Bar, Grandhotel.</li>
-  <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm und Louvre</b> kosten das Achtfache des Wurfs.</li>
-  <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch landest du im Kreisel.</li>
-  <li><b>Kreisel:</b> Raus geht es mit Pasch, Taxi oder nach zwei Fehlversuchen.</li>
+  <li><b>Métro:</b> Je mehr Stationen dir gehören, desto teurer die Fahrt. <b>Eiffelturm, Louvre und Triumphbogen</b> kosten das Achtfache des Wurfs.</li>
+  <li><b>Seine-Boot:</b> Bringt dich direkt zum nächsten Wahrzeichen.</li>
+  <li><b>Pasch:</b> Du würfelst noch einmal. Beim dritten Pasch wirst du verhaftet.</li>
+  <li><b>Gefängnis:</b> Du kommst mit einem Pasch, 50 € Kaution oder einer Anwaltskarte raus, spätestens nach drei Versuchen. Miete kassierst du weiter. Wer nur auf dem Feld landet, ist zu Besuch.</li>
+  <li><b>Jardin du Luxembourg:</b> Strafen, Gebühren und Kautionen kommen in den Topf. Wer hier landet, bekommt ihn.</li>
   <li><b>Gare du Nord:</b> Jede Durchfahrt bringt 200 €.</li>
   <li><b>Klamm?</b> Verpfände Orte, verkauf Ausbauten oder handle.</li>
   <li><b>Handel:</b> Geht jederzeit, auch wenn du nicht dran bist. Nur während einer Auktion nicht.</li></ul>` : `<h2>Regeln</h2><ul class="rules">
   <li><b>Ziel:</b> Nach der letzten Runde gewinnt das größte Vermögen. Oder du bist vorher als Einziger nicht pleite.</li>
   <li><b>Ausbauen:</b> Mit zwei Orten einer Gruppe baust du Kiosk und Café, mit allen dreien Rooftop-Bar und Grandhotel.</li>
   <li><b>Métro:</b> Auf einer Station darfst du einmal umsteigen.</li>
-  <li><b>Eiffelturm und Louvre:</b> Die Schlange wächst mit jedem, der vorbeiläuft. Wer dort landet, zahlt sie komplett.</li>
+  <li><b>Wahrzeichen:</b> Die Schlange wächst mit jedem, der vorbeiläuft. Wer dort landet, zahlt sie komplett.</li>
   <li><b>Tauben:</b> Wo sie sitzen, gibt es keine Miete. Der Besitzer kann sie für 30 € vertreiben.</li>
-  <li><b>Kreisel:</b> Mit Pasch oder Taxi kommst du raus. Nach zwei Fehlversuchen geht es von allein weiter.</li>
+  <li><b>Gefängnis:</b> Raus mit Pasch, 50 € Kaution oder Anwaltskarte, spätestens nach drei Versuchen. <b>Jardin du Luxembourg:</b> Wer hier landet, bekommt alle gezahlten Strafen.</li>
   <li><b>Alle drei Runden</b> gibt es ein Stadtereignis, zum Beispiel Streik oder Fashion Week.</li>
   <li><b>Gegenstände</b> vom Flohmarkt benutzt du vor dem Würfeln oder am Ende deines Zuges.</li></ul>`);
 
@@ -585,7 +601,7 @@ function bubble(id, text) {
   if (screen !== 'game' || shown[id] === undefined || byId(id)?.broke) return;
   const t = pos[shown[id]], el = document.createElement('div');
   el.className = 'bubble'; el.textContent = text;
-  el.style.left = `${Math.max(90, Math.min(STAGE.w - 90, t.lx))}px`; el.style.top = `${Math.max(60, t.ly - 26)}px`;
+  el.style.left = `${Math.max(70, Math.min(geo.w - 70, t.lx))}px`; el.style.top = `${Math.max(60, t.ly - 26)}px`;
   $('.stage').append(el);
   setTimeout(() => el.remove(), 2600);
 }
@@ -603,6 +619,7 @@ function confetti() {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (e.target.classList.contains('veil') || b?.hasAttribute('data-close')) return closeDialog();
+  if (tall && $('.sheet-open') && !e.target.closest('.sheet, .dock, #dialog-root')) return openSheet(null);
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.act) { act(d.act, d.on ? { tile: Number(d.on) } : {}); return; }
@@ -625,6 +642,7 @@ document.addEventListener('click', (e) => {
   }
   if (d.tradeYes) return act('accept', { id: Number(d.tradeYes) });
   if (d.tradeNo) { act('decline', { id: Number(d.tradeNo) }); return dialogRoot.dataset.offer ? undefined : closeDialog(); }
+  if (d.sheet) return openSheet(b.getAttribute('aria-pressed') === 'true' ? null : d.sheet);
   if (d.tab) return setTab(d.tab);
   if (d.emote) return send({ t: 'emote', n: Number(d.emote) });
   if ('mute' in d) { b.textContent = toggleMute() ? 'Ton an' : 'Ton aus'; return; }

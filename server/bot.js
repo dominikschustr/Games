@@ -1,6 +1,6 @@
 // Entscheidet für Computergegner und für Spieler, die die Verbindung verloren haben.
 import { TILES, METROS, groupTiles } from '../shared/board.js';
-import { TAXI } from './engine.js';
+import { BAIL } from './engine.js';
 
 const worth = (g, pid, i) => {
   const t = TILES[i];
@@ -84,7 +84,8 @@ export function decide(g, pid) {
       return { type: 'hop', to: to ?? null };
     }
     case 'roll':
-      if (p.stuck && p.money > 400 + TAXI) return { type: 'taxi' };
+      if (p.stuck && p.passes) return { type: 'lawyer' };
+      if (p.stuck && p.money > 400 + BAIL && g.tiles.some((s, i) => TILES[i].price && s.owner === null)) return { type: 'bail' };
       return useItem(g, p) || { type: 'roll' };
     case 'end': {
       const own = g.ownedTiles(pid);

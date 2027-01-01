@@ -17,7 +17,7 @@ Raum öffnen, Link verschicken, fertig. Wer allein ist, fügt Computergegner hin
 ## Spielarten
 
 **Klassisch** (Standard): kaufen, Miete kassieren, ganze Viertel sammeln, gleichmäßig ausbauen,
-verpfänden, handeln, versteigern.
+verpfänden, handeln, versteigern. Mit Gefängnis, Razzia, Strafen-Topf im Park und Seine-Boot.
 
 Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegenangebot.
 
@@ -26,9 +26,8 @@ Gehandelt wird jederzeit, auch wenn man nicht dran ist: Geld und Orte, mit Gegen
 ## Besonderheiten im Pariser Chaos
 
 - **Tauben** setzen sich jede Runde auf ein Feld; dort gibt es keine Miete.
-- **Kreisel am Triumphbogen**: raus per Pasch, Taxi oder Geduld.
 - **Métro**: auf jeder Station einmal umsteigen.
-- **Eiffelturm und Louvre**: Die Schlange wächst, wer landet, zahlt alles.
+- **Wahrzeichen**: Die Schlange wächst, wer landet, zahlt alles.
 - **Stadtereignisse** alle drei Runden, **Gegenstände** vom Flohmarkt, **C'est la vie**-Karten.
 - Verbindung weg? Neu laden genügt. Nach 20 Sekunden übernimmt der Autopilot, bis du zurück bist.
 

@@ -1,3 +1,5 @@
+import { TILES } from '../shared/board.js';
+
 // "C'est la vie"-Karten. run(g, p) führt die Wirkung aus.
 const gain = (n) => (g, p) => g.money(p, n);
 const lose = (n, why) => (g, p) => g.charge(p, n, null, why);
@@ -8,10 +10,11 @@ export const CARDS = [
   { title: 'Filmdreh', text: 'Ein Filmteam mietet deine Wohnung. 100 €.', run: gain(100) },
   { title: 'Terrassenpreise', text: 'Ein Wasser mit Aussicht. 70 €.', run: lose(70, 'Wasser mit Aussicht') },
   { title: 'Reinigung', text: 'Eine Taube hat deinen Mantel getroffen. 50 €.', run: lose(50, 'Reinigung') },
-  { title: 'Falsche Spur', text: 'Dein Navi lotst dich direkt in den Kreisel.', run: (g, p) => g.jam(p) },
+  { title: 'Steuerfahndung', text: 'Deine Buchhaltung war zu kreativ. Ab ins Gefängnis.', run: (g, p) => g.arrest(p) },
+  { title: 'Guter Anwalt', text: 'Behalte diese Karte. Sie holt dich einmal aus dem Gefängnis.', run: (g, p) => { p.passes++; } },
   { title: 'Letzte Métro', text: 'Du erwischst sie gerade noch. 3 Felder vor.', run: (g, p) => g.walk(p, 3) },
   { title: 'Schlüssel vergessen', text: '2 Felder zurück.', run: (g, p) => g.walk(p, -2) },
-  { title: 'Koffer vertauscht', text: 'Zurück zur Gare du Nord. Dort gibt es 200 €.', run: (g, p) => g.walk(p, 32 - p.pos) },
+  { title: 'Koffer vertauscht', text: 'Zurück zur Gare du Nord. Dort gibt es 200 €.', run: (g, p) => g.walk(p, TILES.length - p.pos) },
   { title: 'Runde aufs Haus', text: 'Du zahlst jedem Mitspieler 25 €.', run: (g, p) => {
     for (const q of g.alive) if (q !== p) { const n = Math.min(25, p.money); g.money(p, -n); g.money(q, n); }
   } },

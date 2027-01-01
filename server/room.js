@@ -9,7 +9,7 @@ const OFFLINE_MS = 20_000;   // danach übernimmt der Autopilot
 const IDLE_MS = 120_000;     // Spieler ist da, tut aber nichts
 const EMPTY_MS = 30 * 60_000;
 const BOT_NAMES = ['Margaux', 'Lucien', 'Camille', 'Bastien', 'Inès', 'Théo', 'Colette'];
-const MONEY = [800, 1200, 1800, 2500];
+const MONEY = [1000, 1500, 2000, 3000];
 const ROUNDS = [15, 25, 40, 0];
 
 // eslint-disable-next-line no-control-regex
@@ -21,7 +21,7 @@ export class Room {
     this.code = code;
     this.seats = [];
     this.host = null;
-    this.settings = { money: 1200, rounds: 25, auctions: true, classic: true };
+    this.settings = { money: 1500, rounds: 25, auctions: true, classic: true };
     this.game = null;
     this.chat = [];
     this.emptySince = Date.now();
