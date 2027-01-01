@@ -46,6 +46,18 @@ Tests: `npm test`
 
 Räume liegen nur im Arbeitsspeicher. Ein Neustart des Servers beendet laufende Partien.
 
+## GitHub Pages (ohne Server)
+
+`npm run build` erzeugt in `dist/` eine Fassung, die nur aus Dateien besteht. `.github/workflows/pages.yml`
+testet, baut und veröffentlicht sie bei jedem Push auf `main` (einmalig unter *Settings → Pages → Source*
+„GitHub Actions“ wählen).
+
+- Der Raum läuft im Browser des **Gastgebers**, die anderen verbinden sich per WebRTC direkt mit ihm.
+  Seine Seite muss offen bleiben, am besten auf einem Computer.
+- Der Spielstand liegt im Browser des Gastgebers. Nach dem Neuladen geht die Partie weiter.
+- Den Kontakt vermittelt der kostenlose Dienst von PeerJS (`0.peerjs.com`). Manche Firmennetze blockieren das.
+- Der Gastgeber könnte theoretisch schummeln, weil bei ihm alles läuft. Für Runden unter Freunden ist das in Ordnung.
+
 ## Ins Internet stellen (Render)
 
 Render braucht das Projekt in einem GitHub-, GitLab- oder Bitbucket-Repository.

@@ -1,5 +1,4 @@
 // Ein Raum: Lobby, Verbindungen, Zeitgeber und Computergegner rund um ein Spiel.
-import { randomBytes } from 'node:crypto';
 import { CHARACTERS } from '../shared/board.js';
 import { Game, RuleError } from './engine.js';
 import { decide } from './bot.js';
@@ -16,6 +15,9 @@ const ROUNDS = [15, 25, 40, 0];
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, n);
 export const cleanName = (s) => clean(s, 16) || 'Namenlos';
 
+// Läuft in Node und im Browser
+const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 export class Room {
   constructor(code) {
     this.code = code;
@@ -28,7 +30,22 @@ export class Room {
     this.nextAct = 0;
     this.lastMove = Date.now();
     this.timer = setInterval(() => this.tick(), 250);
-    this.timer.unref();
+    this.timer.unref?.();
+  }
+  /** Alles, was nötig ist, um den Raum nach dem Neuladen fortzusetzen. */
+  snapshot() {
+    const { code, host, settings, chat, game } = this;
+    return { code, host, settings, chat, game, seats: this.seats.map(({ id, token, name, char, bot }) => ({ id, token, name, char, bot })) };
+  }
+  static restore(data) {
+    const s = structuredClone(data), room = new Room(s.code), now = Date.now();
+    Object.assign(room, { host: s.host, settings: s.settings, chat: s.chat, nextAct: now + 3000 });
+    room.seats = s.seats.map((x) => (x.bot ? x : { ...x, ws: null, goneAt: now }));
+    if (s.game) {
+      room.game = Game.restore(s.game);
+      if (room.game.auction) room.game.auction.endsAt = now + 8000;
+    }
+    return room;
   }
   close() { clearInterval(this.timer); }
   expired() { return this.emptySince && Date.now() - this.emptySince > EMPTY_MS; }
@@ -44,7 +61,7 @@ export class Room {
       if (rejoin) return 'Dein Platz in diesem Raum ist weg.';
       if (this.game) return 'Das Spiel läuft schon. Warte auf die nächste Partie.';
       if (this.seats.length >= MAX_PLAYERS) return 'Der Raum ist voll.';
-      seat = { id: randomBytes(5).toString('hex'), token: randomBytes(18).toString('hex'), name: this.uniqueName(name), char: this.freeChar(char), bot: false };
+      seat = { id: hex(5), token: hex(18), name: this.uniqueName(name), char: this.freeChar(char), bot: false };
       this.seats.push(seat);
       if (!this.host) this.host = seat.id;
     }
@@ -102,6 +119,7 @@ export class Room {
         const msg = { id: seat.id, name: seat.name, char: seat.char, text };
         this.chat.push(msg);
         if (this.chat.length > 60) this.chat.shift();
+        this.onChange?.();
         return this.send({ t: 'chat', msg });
       }
       case 'emote': return this.send({ t: 'emote', id: seat.id, n: Number(m.n) || 0 });
@@ -120,7 +138,7 @@ export class Room {
       case 'bot': {
         if (this.game || this.seats.length >= MAX_PLAYERS) return;
         const name = BOT_NAMES.find((n) => !this.seats.some((s) => s.name === n)) || 'Gaspard';
-        this.seats.push({ id: randomBytes(5).toString('hex'), name, char: this.freeChar(), bot: true });
+        this.seats.push({ id: hex(5), name, char: this.freeChar(), bot: true });
         return this.broadcast();
       }
       case 'kick': {
@@ -195,6 +213,7 @@ export class Room {
   /** Verschickt den Stand; jeder Spieler sieht nur seine eigenen Gegenstände. */
   broadcast() {
     const events = this.game ? this.game.drain() : [];
+    this.onChange?.();
     // Computergegner warten, bis die Animationen im Browser durch sind.
     this.pause = 900;
     for (const e of events) {

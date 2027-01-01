@@ -49,6 +49,10 @@ export class Game {
     this.say(`Willkommen in Paris! ${this.cur.name} fängt an.`);
   }
 
+  static restore(data, { random = Math.random, now = Date.now } = {}) {
+    return Object.assign(Object.create(Game.prototype), structuredClone(data), { random, now });
+  }
+
   // ---------- Hilfen ----------
   freshTurn() { return { doubles: 0, again: false, extra: 0, buy: null, metro: false, debt: null, dice: null }; }
   get classic() { return this.settings.classic; }

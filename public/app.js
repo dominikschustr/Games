@@ -1,8 +1,9 @@
 import {
   TILES, GROUPS, CHARACTERS, ITEMS, LEVELS, LEVEL_FACTOR, METROS, METRO_FARE, WORLD_EVENTS, STAGE, tallStage, layout, groupTiles,
-} from '/shared/board.js';
-import { project, figure, avatar, icon, building, cityMap } from '/art.js';
-import { sfx, isMuted, toggleMute } from '/sound.js';
+} from './shared/board.js';
+import { project, figure, avatar, icon, building, cityMap } from './art.js';
+import { sfx, isMuted, toggleMute } from './sound.js';
+import { p2p, openSocket, hosting, guestCount, closeHosted } from './net.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,13 +20,15 @@ let tab = 'own', queue = [], playing = false, retry = 0, left = false;
 const saved = localStorage.getItem('pip-char');
 let myChar = (Object.hasOwn(CHARACTERS, saved || '') && saved) || Object.keys(CHARACTERS)[Math.floor(Math.random() * Object.keys(CHARACTERS).length)];
 const shown = {};          // Figurenposition, wie sie gerade auf dem Brett steht
-const codeFromUrl = () => (location.pathname.match(/^\/r\/([a-z0-9]{5})$/i) || [])[1]?.toLowerCase();
+const codeFromUrl = () => (location.hash.match(/^#([a-z0-9]{5})$/i) || location.pathname.match(/\/r\/([a-z0-9]{5})$/i) || [])[1]?.toLowerCase();
+const pageUrl = (code) => `${location.pathname.replace(/r\/[a-z0-9]{5}$/i, '')}${code ? `#${code}` : ''}`;
 const tokenKey = (c) => `pip-token-${c}`;
 
 // ---------- Verbindung ----------
 function connect(first) {
+  if (p2p && ws && !me) { const old = ws; ws = null; old.close(); }   // jeder Raum ist eine eigene Verbindung
   if (ws && ws.readyState <= 1) { if (ws.readyState === 1) ws.send(JSON.stringify(first)); return; }
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws = openSocket(first);
   const sock = ws;
   sock.onopen = () => { retry = 0; $('#offline')?.remove(); sock.send(JSON.stringify(first)); };
   sock.onmessage = (e) => receive(JSON.parse(e.data));
@@ -44,7 +47,7 @@ function receive(m) {
   if (m.t === 'joined') {
     me = m.id; chat = m.chat; left = false;
     localStorage.setItem(tokenKey(m.code), m.token);
-    if (codeFromUrl() !== m.code) history.replaceState(null, '', `/r/${m.code}`);
+    if (codeFromUrl() !== m.code) history.replaceState(null, '', pageUrl(m.code));
   } else if (m.t === 'state') { queue.push(m); play(); }
   else if (m.t === 'chat') {
     chat.push(m.msg);
@@ -62,7 +65,7 @@ function goHome(code = '') {
   for (const k of Object.keys(shown)) delete shown[k];
   closeDialog();
   $('#offline')?.remove();
-  history.replaceState(null, '', code ? `/r/${code}` : '/');
+  history.replaceState(null, '', pageUrl(code));
   renderHome();
 }
 
@@ -173,7 +176,7 @@ function renderLobby() {
         </section>
         <section class="panel">
           <h2>Freunde einladen</h2>
-          <div class="invite"><output>${esc(room.code.toUpperCase())}</output><button class="btn ghost" data-copy>Link kopieren</button></div>
+          <div class="invite"><output>${esc(room.code.toUpperCase())}</output><button class="btn ghost" data-copy>Link kopieren</button></div>${hosting() ? '<p class="muted">Das Spiel läuft auf deinem Gerät. Lass diese Seite offen, bis ihr fertig seid.</p>' : ''}
           <h3>Spielart</h3><div class="seg">${opt('classic', true, 'Klassisch')}${opt('classic', false, 'Pariser Chaos')}</div><p class="muted hint">${s.classic ? 'Kaufen, ganze Gruppen sammeln, gleichmäßig ausbauen.' : 'Mit Stadtereignissen, Gegenständen und Métro-Umstieg.'}</p>
           <h3>Startgeld</h3><div class="seg">${[1000, 1500, 2000, 3000].map((v) => opt('money', v, fr(v))).join('')}</div>
           <h3>Spieldauer</h3><div class="seg">${[[15, '15 Runden'], [25, '25 Runden'], [40, '40 Runden'], [0, 'Bis zur Pleite']].map(([v, l]) => opt('rounds', v, l)).join('')}</div>
@@ -184,7 +187,7 @@ function renderLobby() {
     </div></main>`;
 }
 async function copyLink() {
-  const url = `${location.origin}/r/${room.code}`;
+  const url = `${location.origin}${pageUrl(room.code)}`;
   try { await navigator.clipboard.writeText(url); toast('Link kopiert.'); }
   catch { prompt('Link zum Kopieren:', url); }
 }
@@ -669,10 +672,12 @@ document.addEventListener('click', (e) => {
   if ('rules' in d) return showRules();
   if ('again' in d) return send({ t: 'again' });
   if ('quit' in d) {
-    if (game.phase === 'over' || byId(me)?.broke) return leave();
-    return openDialog('<h2>Wirklich aufgeben?</h2><p>Dein Besitz fällt an die Stadt, und die anderen spielen ohne dich weiter.</p><div class="row"><button class="btn danger" data-really>Ja, aufgeben</button><button class="btn ghost" data-close>Weiterspielen</button></div>');
+    if (game.phase === 'over' || byId(me)?.broke) return closesRoom() ? askClose() : leave();
+    return openDialog(`<h2>Wirklich aufgeben?</h2><p>Dein Besitz fällt an die Stadt, und die anderen spielen ohne dich weiter.${hosting() ? ' Lass die Seite danach bitte offen, denn das Spiel läuft auf deinem Gerät.' : ''}</p><div class="row"><button class="btn danger" data-really>Ja, aufgeben</button><button class="btn ghost" data-close>Weiterspielen</button></div>`);
   }
-  if ('really' in d || 'leave' in d) return leave();
+  if ('really' in d && hosting()) { closeDialog(); return act('surrender'); }
+  if ('leave' in d && closesRoom()) return askClose();
+  if ('really' in d || 'leave' in d || 'shut' in d) return leave();
   if (screen !== 'lobby') return;
   if (d.char) { pickChar(d.char); send({ t: 'char', char: d.char }); }
   if ('bot' in d) send({ t: 'bot' });
@@ -681,7 +686,17 @@ document.addEventListener('click', (e) => {
   if (d.set) send({ t: 'settings', settings: { [d.set]: JSON.parse(d.v) } });
   if ('start' in d) send({ t: 'start' });
 });
-function leave() { send({ t: 'leave' }); if (room) localStorage.removeItem(tokenKey(room.code)); goHome(); }
+/** Auf GitHub Pages läuft der Raum beim Gastgeber: Geht er, ist für alle Schluss. */
+const closesRoom = () => hosting() && guestCount() > 0;
+function askClose() {
+  openDialog('<h2>Raum für alle schließen?</h2><p>Das Spiel läuft auf deinem Gerät. Wenn du gehst, ist es auch für die anderen vorbei.</p><div class="row"><button class="btn danger" data-shut>Raum schließen</button><button class="btn ghost" data-close>Hierbleiben</button></div>');
+}
+function leave() {
+  send({ t: 'leave' });
+  if (hosting()) closeHosted();
+  if (room) localStorage.removeItem(tokenKey(room.code));
+  goHome();
+}
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && dialogRoot.innerHTML) closeDialog();
   if (e.key === 'Tab' && dialogRoot.innerHTML) {
@@ -691,6 +706,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 addEventListener('resize', () => fit());
+addEventListener('hashchange', () => { if (codeFromUrl() !== room?.code) location.reload(); });
 // Bildschirmtastatur am Handy: Chat und Dialoge rücken darüber statt dahinter.
 window.visualViewport?.addEventListener('resize', () => {
   const v = window.visualViewport, kb = v.scale > 1.01 ? 0 : Math.max(0, innerHeight - v.height);

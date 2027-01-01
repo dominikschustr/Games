@@ -1,5 +1,5 @@
 // Symbole, Spielsteine und der Stadtplan. Alles selbst gezeichnet, keine Logos.
-import { CHARACTERS, TILES } from '/shared/board.js';
+import { CHARACTERS, TILES } from './shared/board.js';
 
 // ---------- Spielfiguren: Porträts, der Kreis dahinter trägt die Spielerfarbe ----------
 const F = (fill, d, extra = '') => `<path fill="${fill}" d="${d}" ${extra}/>`;

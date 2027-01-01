@@ -6,7 +6,8 @@ import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room, cleanName } from './room.js';
+import { Room } from './room.js';
+import { BUDGET, MAX_MESSAGE, newCode, onMessage } from './hub.js';
 
 const PORT = Number(process.env.PORT) || 3011;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -35,7 +36,9 @@ const server = createServer(async (req, res) => {
   if (url === '/health') { res.end('ok'); return; }
   let base = path.join(ROOT, 'public'), rel = url;
   for (const [prefix, dir] of Object.entries(MOUNTS)) if (url.startsWith(prefix)) { base = dir; rel = url.slice(prefix.length); }
-  if (url === '/' || /^\/r\/[a-z0-9]{5}$/i.test(url)) rel = 'index.html';
+  const old = url.match(/^\/r\/([a-z0-9]{5})$/i);   // Links aus früheren Fassungen
+  if (old) { res.writeHead(302, { location: `/#${old[1].toLowerCase()}` }).end(); return; }
+  if (url === '/') rel = 'index.html';
   const file = path.join(base, rel);
   if (!file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
   try {
@@ -59,12 +62,17 @@ const server = createServer(async (req, res) => {
 });
 
 const rooms = new Map();
-const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
-function newCode() {
-  let code;
-  do code = Array.from({ length: 5 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join(''); while (rooms.has(code));
-  return code;
-}
+const access = {
+  find: (code) => rooms.get(code),
+  create() {
+    if (rooms.size >= 500) return null;
+    let code;
+    do code = newCode(); while (rooms.has(code));
+    const room = new Room(code);
+    rooms.set(code, room);
+    return room;
+  },
+};
 
 // Nur die eigene Seite darf sich verbinden.
 const sameOrigin = ({ req }) => {
@@ -72,45 +80,19 @@ const sameOrigin = ({ req }) => {
   try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
 };
 const MAX_CONNECTIONS = 1000;
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024, verifyClient: (info) => wss.clients.size < MAX_CONNECTIONS && sameOrigin(info) });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MESSAGE, verifyClient: (info) => wss.clients.size < MAX_CONNECTIONS && sameOrigin(info) });
 wss.on('connection', (ws) => {
   ws.alive = true;
-  ws.budget = 40;
+  ws.budget = BUDGET;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
-  const fail = (text, fatal = false) => ws.send(JSON.stringify({ t: 'error', text, fatal }));
-
-  ws.on('message', (raw) => {
-    if (ws.budget-- <= 0) return;
-    let m;
-    try { m = JSON.parse(raw); } catch { return; }
-    if (!m || typeof m !== 'object') return;
-    try {
-      if (m.t === 'create' || m.t === 'join') {
-        if (ws.room) return;
-        let room;
-        if (m.t === 'create') {
-          if (rooms.size >= 500) return fail('Paris ist gerade voll. Versuch es später noch einmal.');
-          room = new Room(newCode());
-          rooms.set(room.code, room);
-        } else {
-          room = rooms.get(String(m.code || '').toLowerCase());
-          if (!room) return fail('Diesen Raum gibt es nicht (mehr).', true);
-        }
-        const err = room.join(ws, { name: cleanName(m.name), char: m.char, token: m.token, rejoin: !!m.rejoin });
-        if (err) fail(err, !!m.rejoin);
-      } else if (ws.room) ws.room.handle(ws, m);
-    } catch (e) {
-      console.error(e);
-      fail('Da ist etwas schiefgelaufen.');
-    }
-  });
+  ws.on('message', (raw) => onMessage(ws, raw.toString(), access));
   ws.on('close', () => ws.room?.disconnect(ws));
 });
 
 setInterval(() => {
   for (const ws of wss.clients) {
-    ws.budget = Math.min(40, ws.budget + 40);
+    ws.budget = BUDGET;
     if (ws.tick = ((ws.tick || 0) + 1) % 5) continue;
     if (!ws.alive) { ws.terminate(); continue; }
     ws.alive = false;

@@ -7,13 +7,15 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node scripts/build-pages.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.3",
+    "peerjs": "^1.5.5",
     "ws": "^8.23.4"
   }
 }
