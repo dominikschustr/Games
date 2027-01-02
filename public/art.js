@@ -81,8 +81,8 @@ function box(cx, y, w, h, { rows = 0, cols = 2, door = false } = {}) {
     const a = c * ww + ww * 0.24, b = c * ww + ww * 0.76, t = h - 4 - r * fh, u = t - fh * 0.55;
     const left = (x, k) => [cx - w + x, y - d + x / 2 - k], right = (x, k) => [cx + x, y - x / 2 - k];
     const lit = (r * 3 + c * 5) % 4 !== 1;
-    s += poly([left(a, t), left(b, t), left(b, u), left(a, u)], lit ? '#ffcf70' : mix(30, '#0b1220'));
-    s += poly([right(a, t), right(b, t), right(b, u), right(a, u)], lit ? '#ffe3a3' : mix(50, '#0b1220'));
+    s += poly([left(a, t), left(b, t), left(b, u), left(a, u)], lit ? 'var(--win1, #ffcf70)' : mix(30, '#0b1220'));
+    s += poly([right(a, t), right(b, t), right(b, u), right(a, u)], lit ? 'var(--win2, #ffe3a3)' : mix(50, '#0b1220'));
   }
   return s + (door ? poly([[cx + w * 0.35, y - w * 0.175], [cx + w * 0.65, y - w * 0.325], [cx + w * 0.65, y - w * 0.325 - 8], [cx + w * 0.35, y - w * 0.175 - 8]], '#ffe3a3') : '');
 }
@@ -162,7 +162,8 @@ const DEFS = `<defs>
 </defs>`;
 const COMPASS = '<g class="compass" transform="translate(880 66)"><circle r="33"/><circle r="27"/><path class="n1" d="M0-31 6-6 0 0-6-6z"/><path class="n2" d="M0 31 6 6 0 0-6 6zM31 0 6-6 0 0 6 6zM-31 0-6-6 0 0-6 6z"/><path class="n3" d="m15-15-8 11L4-7zM15 15 4 7l3-3zM-15 15l8-11 3 3zM-15-15l11 8-3 3z"/><text y="-37">N</text></g>';
 const BALLOON = '<g class="balloon" transform="translate(42 58)"><path class="b1" d="M0-38c-20 0-29 15-27 30C-25 6-10 15-6 21H6c4-6 19-15 21-29C29-23 20-38 0-38z"/><path class="b2" d="M0-38c-9 0-13 15-12 30C-11 6-5 15-3 21h6c2-6 8-15 9-29C13-23 9-38 0-38z"/><path class="b3" d="M-27-9Q0 3 27-9l-1 5Q0 9-26-4z"/><path class="b4" d="M-5 21-4 31h8l1-10"/><path class="b5" d="M-5 31H5l-1 8h-8z"/></g>';
-const CLOUDS = [[330, 625, 0.9], [872, 610, 0.9], [18, 190, 0.7]].map(([x, y, k]) => `<path class="cloud" transform="translate(${x} ${y}) scale(${k})" d="M-58 12a14 14 0 0 1 9-26 24 24 0 0 1 44-9 18 18 0 0 1 31 9 13 13 0 0 1 7 26z"/>`).join('');
+const SUN = `<g class="sun at-day" transform="translate(800 614)"><circle class="s1" r="46"/><circle class="s2" r="34"/><circle class="s3" r="23"/></g>`;
+const CLOUDS = [[330, 625, 0.9], [768, 642, 0.8], [18, 190, 0.7]].map(([x, y, k]) => `<path class="cloud" transform="translate(${x} ${y}) scale(${k})" d="M-58 12a14 14 0 0 1 9-26 24 24 0 0 1 44-9 18 18 0 0 1 31 9 13 13 0 0 1 7 26z"/>`).join('');
 
 export function cityMap({ marks = false } = {}) {
   const city = `${straight(CITY)}Z`, seine = line(pts(SEINE)), canal = line(pts('.3672,.8475 .3680,.8560 .3652,.8690 .3655,.8790 .3700,.8835 .3800,.8885 .3915,.8935 .4020,.8975'));
@@ -181,10 +182,10 @@ export function cityMap({ marks = false } = {}) {
     ${ship(452, 281, -3)}${ship(688, 436, 47)}${ship(262, 455, -58)}
     <path class="wall2" d="${city}"/><path class="wall" d="${city}"/>
     <g class="lamps">${pts(CITY).slice(1).map(([x, y]) => lamp(x.toFixed(1), y.toFixed(1))).join('')}</g>
-    ${CLOUDS}
-    ${marks ? `${BALLOON}${COMPASS}<g class="title"><text x="24" y="632">Paris</text><text class="sub" x="27" y="656">bei Nacht</text></g>
-    <path class="beam" fill="url(#m-beam)" d="M390 264 575 221v34z"/>
-    <g class="scenery">${picture('arc', 46, 378, 230)}</g>
-    ${spots.map((s) => `<g class="mark ${s.size ? 'hero' : ''} ${s.size < 44 ? 'small' : ''}" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})">${s.size ? `<ellipse class="halo" rx="${(s.size * 0.62).toFixed(0)}" ry="${(s.size * 0.3).toFixed(0)}"/>` : '<circle class="halo" r="17"/>'}<circle class="dot" r="6"/>${s.size ? picture(s.icon, s.size) : ''}<g class="house"></g></g>`).join('')}<text class="place" text-anchor="middle"></text>` : ''}
+    ${SUN}${CLOUDS}
+    ${marks ? `${BALLOON}${COMPASS}<g class="title"><text x="24" y="632">Paris</text><text class="sub at-night" x="27" y="656">bei Nacht</text><text class="sub at-day" x="27" y="656">bei Tag</text></g>
+    <path class="beam at-night" fill="url(#m-beam)" d="M390 264 575 221v34z"/>
+    <g class="scenery" transform="translate(378 230)"><g class="lift">${picture('arc', 46)}</g></g>
+    ${spots.map((s) => `<g class="mark ${s.size ? 'hero' : ''} ${s.size < 44 ? 'small' : ''}" data-mark="${s.id}" transform="translate(${s.p.map((v) => v.toFixed(1))})">${s.size ? `<ellipse class="halo" rx="${(s.size * 0.62).toFixed(0)}" ry="${(s.size * 0.3).toFixed(0)}"/>` : '<circle class="halo" r="17"/>'}<circle class="dot" r="6"/>${s.size ? `<g class="lift">${picture(s.icon, s.size)}</g>` : ''}<g class="house"></g></g>`).join('')}<text class="place" text-anchor="middle"></text>` : ''}
   </svg>`;
 }

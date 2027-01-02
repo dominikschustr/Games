@@ -14,6 +14,20 @@ const wait = (ms) => new Promise((r) => setTimeout(r, document.hidden ? 0 : ms))
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMOTES = ['Starker Zug', 'Oh là là', 'Autsch', 'Deal?', 'Beeil dich', 'Merci'];
 
+// ---------- Tag und Nacht: jeder wählt für sich, die Farben stehen im Stylesheet ----------
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1.500v3m0 15v3M1.500 12h3m15 0h3M4.600 4.600l2.100 2.100m10.600 10.600 2.100 2.100m0-14.800-2.100 2.100M6.700 17.300l-2.100 2.100" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z" fill="currentColor"/></svg>';
+const isDay = () => document.documentElement.dataset.sky === 'day';
+function paintSky() {
+  $('meta[name=theme-color]').content = isDay() ? '#cfe3f4' : '#0a1122';
+  $$('[data-sky-switch]').forEach((b) => { b.innerHTML = `${isDay() ? MOON : SUN}<span>${isDay() ? 'Nacht' : 'Tag'}</span>`; b.setAttribute('aria-label', isDay() ? 'Zur Nachtansicht wechseln' : 'Zur Tagansicht wechseln'); });
+}
+function switchSky() {
+  if (isDay()) delete document.documentElement.dataset.sky; else document.documentElement.dataset.sky = 'day';
+  localStorage.setItem('pip-sky', isDay() ? 'day' : 'night');
+  paintSky();
+}
+
 const app = $('#app'), dialogRoot = $('#dialog-root');
 let geo = STAGE, pos = layout(), tall = false;
 let ws, me = null, room = null, game = null, chat = [], screen = '', unread = 0;
@@ -135,6 +149,7 @@ function renderHome() {
   const code = codeFromUrl() || '';
   app.innerHTML = `<main class="home">${cityMap()}
     <div class="home-in">
+      <button type="button" class="btn ghost small sky" data-sky-switch></button>
       <h1 class="logo">Pleite in Paris</h1>
       <p class="lead">Kauf den Eiffelturm, das Stadion und die Champs-Élysées. Handle klug und bleib als Letzter flüssig.</p>
       <form class="panel join">
@@ -146,6 +161,7 @@ function renderHome() {
         <div class="or"><input id="code" maxlength="5" placeholder="Raumcode" aria-label="Raumcode" autocapitalize="none" autocomplete="off"><button type="button" class="btn ghost" data-join>Beitreten</button></div>`}
       </form>
     </div></main>`;
+  paintSky();
   const go = (m) => {
     const name = $('#name').value.trim();
     if (!name) { $('#name').focus(); toast('Wie heißt du denn?'); return; }
@@ -176,7 +192,7 @@ function renderLobby() {
   const opt = (key, v, label) => `<button type="button" data-set="${key}" data-v="${v}" aria-pressed="${s[key] === v}" ${host ? '' : 'disabled'}>${label}</button>`;
   app.innerHTML = `<main class="home lobby">${cityMap()}
     <div class="home-in wide">
-      <header class="lobby-head"><h1 class="logo small">Pleite in Paris</h1><button class="btn ghost light" data-leave>Raum verlassen</button></header>
+      <header class="lobby-head"><h1 class="logo small">Pleite in Paris</h1><span class="row"><button type="button" class="btn ghost" data-sky-switch></button><button class="btn ghost light" data-leave>Raum verlassen</button></span></header>
       <div class="lobby-grid">
         <section class="panel">
           <h2>Wer spielt mit?</h2>
@@ -195,6 +211,7 @@ function renderLobby() {
         </section>
       </div>
     </div></main>`;
+  paintSky();
 }
 async function copyLink() {
   const url = `${location.origin}${pageUrl(room.code)}`;
@@ -223,7 +240,7 @@ function buildGame() {
     </section>
     <section class="actions" aria-live="polite"><div class="dice" hidden><i class="die"></i><i class="die"></i></div><div class="act-body"></div></section>
     <aside class="side">
-      <header class="side-head"><span class="round"></span><span class="tools"><button data-rules>Regeln</button><button data-mute></button><button data-quit>Aufgeben</button></span></header>
+      <header class="side-head"><span class="round"></span><span class="tools"><button data-rules>Regeln</button><button data-sky-switch></button><button data-mute></button><button data-quit>Aufgeben</button></span></header>
       <ul class="players"></ul>
       <button class="btn trade-btn" data-trade-open>Handeln</button>
       <div class="sheet"><section class="bag"></section>
@@ -233,6 +250,7 @@ function buildGame() {
         <form class="chatform"><input maxlength="200" placeholder="Nachricht" aria-label="Nachricht" autocomplete="off"><button class="btn small">Senden</button></form></section></div>
       <nav class="dock" aria-label="Spielmenü"><button data-sheet="own">Besitz</button><button data-sheet="log">Verlauf</button><button class="go" data-trade-open>Handeln</button><button data-sheet="chat">Chat</button><button data-rules>Regeln</button></nav>
     </aside></main>`;
+  paintSky();
   for (const p of game.players) shown[p.id] = p.pos;
   $('.chatform').onsubmit = (e) => { e.preventDefault(); const i = $('.chatform input'); if (i.value.trim()) { send({ t: 'chat', text: i.value }); i.value = ''; setTab('chat'); } };
   new ResizeObserver(fit).observe($('.board-wrap'));
@@ -748,6 +766,7 @@ document.addEventListener('click', (e) => {
   if (d.sheet) return openSheet(b.getAttribute('aria-pressed') === 'true' ? null : d.sheet);
   if (d.tab) return setTab(d.tab);
   if (d.emote) return send({ t: 'emote', n: Number(d.emote) });
+  if ('skySwitch' in d) return switchSky();
   if ('mute' in d) { b.textContent = toggleMute() ? 'Ton an' : 'Ton aus'; return; }
   if ('rules' in d) return showRules();
   if ('again' in d) return send({ t: 'again' });
